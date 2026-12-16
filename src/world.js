@@ -238,6 +238,13 @@ export function buildWorld(T, skyName = 'tarde') {
         put(mats.adoquin, ribbon(T, s0, s1, [edgeL, 0, edgeR], ys, { step: 1, uA: 0.25, vL: 0.25 }));
         break;
       }
+      case 'muro': {
+        const us = [-1, -0.5, 0, 0.3, 0.5, 0.65, 0.78, 0.9, 1].map(k => (s) => sec.side * (k * hwf(s) + (k === 1 ? 0.3 : 0)));
+        if (sec.side < 0) us.reverse();
+        put(mats.cemento, ribbon(T, s0, s1 + 0.5, us, ys, { step: 1, uA: 0.25, vL: 0.25 }));
+        put(mats.madera, ribbon(T, s0 + 6, s1 - 4, [0.55, 0.7, 0.82, 0.92, 1].map(k => (s) => sec.side * k * hwf(s)).sort((a, b) => a(0) - b(0)), (s, u) => ys(s, u) + 0.015, { step: 1, uA: 0.25, vL: 0.25 }));
+        break;
+      }
       default: {
         const m = mats[sec.surf] || mats.cemento;
         const extra = (sec.type === 'calle' || sec.type === 'meta' || sec.type === 'taller') ? 1.2 : 0.3;

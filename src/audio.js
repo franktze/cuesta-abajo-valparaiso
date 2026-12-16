@@ -2,7 +2,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const AudioSys = (() => {
   let ac = null, master, musicBus, sfxBus, noiseBuf;
   let rollSrc, rollF, rollG, windG, windF, brakeG, crowdG, crowdF;
-  let muted = false, vol = 0.8, musVol = 0.7, comp = null, mode = null, nextT = 0, stepIdx = 0, timer = null, echoBus = null;
+  let muted = false, vol = 0.8, musVol = 0.7, sfxVol = 0.8, comp = null, mode = null, nextT = 0, stepIdx = 0, timer = null, echoBus = null;
   const ks = new Map();
 
   function init() {
@@ -17,7 +17,7 @@ const AudioSys = (() => {
     const out = ac.createGain(); out.gain.value = 0.85;
     master = ac.createGain(); master.gain.value = muted ? 0 : vol; master.connect(comp); comp.connect(out); out.connect(ac.destination);
     musicBus = ac.createGain(); musicBus.gain.value = 0.3 * musVol; musicBus.connect(master);
-    sfxBus = ac.createGain(); sfxBus.gain.value = 0.6; sfxBus.connect(master);
+    sfxBus = ac.createGain(); sfxBus.gain.value = 0.75 * sfxVol; sfxBus.connect(master);
     // eco para el túnel
     echoBus = ac.createGain(); echoBus.gain.value = 0;
     const dl = ac.createDelay(0.5); dl.delayTime.value = 0.13; const fb = ac.createGain(); fb.gain.value = 0.35;
@@ -42,6 +42,7 @@ const AudioSys = (() => {
   const ok = () => ac && ac.state === 'running';
   function setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : vol, ac.currentTime, 0.05); }
   function setVolume(v) { vol = clamp(v, 0, 1); if (ac && !muted) master.gain.setTargetAtTime(vol, ac.currentTime, 0.05); }
+  function setSfxVolume(v) { sfxVol = clamp(v, 0, 1); if (ac) sfxBus.gain.setTargetAtTime(0.75 * sfxVol, ac.currentTime, 0.05); }
   function setMusicVolume(v) { musVol = clamp(v, 0, 1); if (ac) musicBus.gain.setTargetAtTime(0.3 * musVol, ac.currentTime, 0.05); }
   // no repetir el mismo efecto más de una vez cada 45 ms (evita amontonar sonidos y cortes)
   const lastFx = {};
@@ -88,6 +89,26 @@ const AudioSys = (() => {
     nut() { if (!ok() || !rate('nut')) return; const t = ac.currentTime; tone(t, 'square', 1320, 0, 0.07, 0.07); tone(t + 0.06, 'square', 1760, 0, 0.07, 0.1); },
     trick() { if (!ok() || !rate('trick')) return; const t = ac.currentTime; noiseHit(t, 2000, 0.7, 0.25, 0.3, 'bandpass'); },
     cheer() { if (!ok() || !rate('cheer')) return; const t = ac.currentTime; for (let i = 0; i < 5; i++) noiseHit(t + i * 0.05, 700 + Math.random() * 900, 1.2, 0.25, 0.6); },
+    // el público celebra: rugido que crece, aplausos, silbidos y un "¡eeeh!" de voces (todo sintetizado)
+    roar(power = 1, dur = 2.2) {
+      if (!ok() || !rate('roar')) return; const t = ac.currentTime;
+      const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1100, t + 0.6); f.Q.value = 0.7;
+      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32 * power, t + 0.35); g.gain.setValueAtTime(0.32 * power, t + dur * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t, Math.random()); s.stop(t + dur + 0.1);
+      const n = Math.round(14 * power + 6);
+      for (let i = 0; i < n; i++) noiseHit(t + 0.1 + Math.random() * dur * 0.8, 1400 + Math.random() * 1800, 2.5, 0.12 * power, 0.04);
+      const voices = Math.round(3 + 3 * power);
+      for (let i = 0; i < voices; i++) {
+        const o = ac.createOscillator(), og = ac.createGain(), vf = ac.createBiquadFilter(); o.type = 'sawtooth';
+        const f0 = 180 + Math.random() * 220, t0 = t + Math.random() * 0.3, d = 0.7 + Math.random() * 0.9;
+        o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f0 * (1.25 + Math.random() * 0.3), t0 + d * 0.6); o.frequency.linearRampToValueAtTime(f0 * 1.05, t0 + d);
+        vf.type = 'bandpass'; vf.frequency.value = 900 + Math.random() * 600; vf.Q.value = 3;
+        og.gain.setValueAtTime(0.0001, t0); og.gain.linearRampToValueAtTime(0.05 * power, t0 + 0.08); og.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+        o.connect(vf); vf.connect(og); og.connect(sfxBus); o.start(t0); o.stop(t0 + d + 0.05);
+      }
+      if (power > 0.6) for (let i = 0; i < 2; i++) { const t0 = t + 0.2 + Math.random() * 0.8; tone(t0, 'sine', 2300, 3000, 0.06 * power, 0.25); tone(t0 + 0.3, 'sine', 3000, 2200, 0.05 * power, 0.3); }
+    },
     bark() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 2; i++) { tone(t + i * 0.16, 'sawtooth', 520, 300, 0.18, 0.09); noiseHit(t + i * 0.16, 900, 2, 0.12, 0.08); } },
     beep(hi) { if (!ok()) return; tone(ac.currentTime, 'square', hi ? 880 : 440, 0, 0.18, hi ? 0.55 : 0.18); },
     buy() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { noiseHit(t + i * 0.09, 3200, 8, 0.22, 0.06); } tone(t + 0.28, 'triangle', 660, 0, 0.2, 0.25); },
@@ -171,6 +192,6 @@ const AudioSys = (() => {
     }
   }
   function music(m) { if (mode === m) return; mode = m; stepIdx = 0; if (ac) nextT = ac.currentTime + 0.08; }
-  return { init, setMuted, setVolume, setMusicVolume, updateRide, silenceRide, sfx, music, get ready() { return ok(); } };
+  return { init, setMuted, setVolume, setMusicVolume, setSfxVolume, updateRide, silenceRide, sfx, music, get ready() { return ok(); } };
 })();
 export default AudioSys;

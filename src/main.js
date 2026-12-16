@@ -135,6 +135,18 @@ function crash(r, why) {
     r.combo = null;
   }
 }
+// al levantarse: queda derecho, mirando cuesta abajo y con los mandos recentrados
+function standUp(r) {
+  const hw = T.HW[T.idx(r.s)], lim = Math.max(0, hw - 0.9);
+  if (Math.abs(r.u) > lim) r.u = Math.sign(r.u) * lim;
+  r.uv = 0; r.slide = 0; r.lean = 0; r.spin = 0; r.flip = 0; r.wall = 0; r.grab = 0; r.aiSpin = 0; r.air = false;
+  r.y = T.ground(r.s, r.u); r.vy = (T.ground(r.s + 0.3, r.u) - T.ground(r.s - 0.3, r.u)) / 0.6 * r.v;
+  if (!r.isPlayer) return;
+  camState.roll = 0; camState.bar = 0; camState.pitch = 0;
+  if (tilt.ok) tilt.zero = tilt.raw;            // el teléfono como lo tengas ahora es "derecho"
+  mouseBar.c = mouseBar.x;                      // donde está el mouse ahora es el centro del manubrio
+  touchBar.x0 = touchBar.lastX != null ? touchBar.lastX : touchBar.x0; touchBar.v = 0;
+}
 // puntos de piruetas: cada truco suma puntos; encadenados sin caerte suben el combo (hasta x3)
 function award(r, text, pts) {
   if (!r.isPlayer) { r.score += pts; return; }
@@ -143,6 +155,7 @@ function award(r, text, pts) {
   const got = Math.round(pts * r.combo.mult / 10) * 10;
   r.score += got; r.trickNuts += Math.max(1, Math.round(got / 15)); r.tricks.push(text);
   showMsg(text + '  +' + got + (r.combo.mult > 1 ? '  · combo x' + r.combo.mult : ''), 1.8, 'trick'); AudioSys.sfx.trick();
+  if (crowdNear(r.s)) AudioSys.sfx.roar(clamp(got / 600, 0.45, 1.2), 1.6 + clamp(got / 800, 0, 1.4));
 }
 const SPIN_NAMES = ['', '360', '720', '1080', '1440'], SPIN_PTS = [0, 150, 400, 800, 1300];
 function airTricks(r, live) {
@@ -184,7 +197,7 @@ function stepRider(r, dt, inp) {
   }
   if (r.down > 0) {
     r.down -= dt; r.v = Math.max(0, r.v - 9 * dt); r.s += r.v * dt; r.y = T.ground(r.s, r.u);
-    if (r.down <= 0) { r.down = 0; r.v = 3.5; r.inv = 1.6; if (r.isPlayer) showMsg('¡Arriba de nuevo!', 1.2); }
+    if (r.down <= 0) { r.down = 0; r.v = 3.5; r.inv = 1.6; standUp(r); if (r.isPlayer) showMsg('¡Arriba de nuevo!', 1.2); }
     return;
   }
   const i = T.idx(r.s), sec = T.secs[T.SEC[i]], hw = T.HW[i], k = T.K[i];
@@ -199,7 +212,7 @@ function stepRider(r, dt, inp) {
   }
   r.barIn = inp.bar != null ? inp.bar : inp.steer;
   const drifting = inp.brake && inp.steer !== 0 && !r.air && r.v > 9 && Math.abs(k) > 0.008;
-  if (!r.air && !r.wall) r.uv += (turnIn * steerSpd - r.uv) * Math.min(1, dt * 7);
+  if (!r.air && !r.wall) r.uv += (turnIn * steerSpd - r.uv) * Math.min(1, dt * (r.veh === 'bici' ? 4.6 : 7));
   let cap = st.grip * G * 0.55;
   if (sec.type === 'peralte') cap *= 3.2;
   // tumbarse hacia adentro de la curva da más agarre; tumbarse hacia afuera, menos
@@ -218,12 +231,20 @@ function stepRider(r, dt, inp) {
     r.u = Math.sign(prevU) * 0.35; r.uv = 0; r.slide = 0; r.v *= 0.85; if (r.isPlayer) { AudioSys.sfx.cone(); showMsg('¡Ojo con la valla!', 1); }
   }
   if (sec.type === 'atajo' && !r.atajo && sec.dividerA && r.s > sec.dividerA + 10 && Math.sign(r.u) === sec.side && Math.abs(r.u) > 0.6) { r.atajo = true; if (r.isPlayer) award(r, '¡Atajo!', 120); }
+  // muro pintado: al subir por la rampa curva te pegas solo a la pared (wallride)
+  if (sec.type === 'muro' && !r.wall && r.v > 7 && r.u * sec.side > hw - 1.15) {
+    const latV0 = (r.uv + r.slide) * sec.side;
+    if ((r.air || latV0 > 0.2) && T.offset(r.s, r.u, sec) > 0.3) {
+      r.wall = sec.side; r.wallT = 0; r.vy = Math.max(r.vy, 1.6); r.uv = 0; r.slide = 0; r.spin = 0; r.flip = 0; r.air = false; r.u = sec.side * (hw - 0.45);
+      if (r.isPlayer) showMsg('¡WALLRIDE!', 1.2, 'trick');
+    }
+  }
   // bordes, vallas y muros
   const lim = hw - 0.35;
   if (Math.abs(r.u) > lim) {
     const side = Math.sign(r.u), latV = (r.uv + r.slide) * side;
-    if (sec.type === 'muro' && side === sec.side && r.air && r.v > 8 && !r.wall) {
-      r.wall = side; r.wallT = 0; r.vy = Math.max(r.vy, 1.6); r.uv = 0; r.slide = 0; r.u = side * (hw - 0.45);
+    if (sec.type === 'muro' && side === sec.side && r.v > 8 && !r.wall && (r.air || (latV > 0.4 && T.offset(r.s, r.u, sec) > 0.5))) {
+      r.wall = side; r.wallT = 0; r.vy = Math.max(r.vy, 1.6); r.uv = 0; r.slide = 0; r.spin = 0; r.flip = 0; r.air = false; r.u = side * (hw - 0.45);
       if (r.isPlayer) showMsg('¡WALLRIDE!', 1.2, 'trick');
     } else {
       if (latV > 3.4 && r.v > 9 && !r.air) { r.u = side * lim; crash(r, sec.type === 'callejon' || sec.type === 'escalera' ? '¡Te comiste la pared!' : '¡Te fuiste a las vallas!'); return; }
@@ -258,7 +279,7 @@ function stepRider(r, dt, inp) {
     r.wallT += dt; r.vy -= G * 0.28 * dt; r.y += r.vy * dt; r.s = s1;
     const gw = T.ground(s1, r.u);
     if (r.wallT > 1.5 || inp.jumpPressed || T.secAt(s1).type !== 'muro' || r.y < gw + 0.15) {
-      const t = r.wallT; r.wall = 0; r.air = true; r.flipArm = false; r.uv = -sec.side * 3.2; r.vy = Math.max(r.vy, inp.jumpPressed ? 3.2 : 1.5);
+      const t = r.wallT; r.wall = 0; r.air = true; r.flipArm = false; r.spinLock = Math.sign(inp.steer) || 0; r.uv = -sec.side * 3.2; r.vy = Math.max(r.vy, inp.jumpPressed ? 3.2 : 1.5);
       if (t > 0.45) award(r, '¡Wallride en el muro pintado!', 220);
     }
     return;
@@ -285,7 +306,9 @@ function stepRider(r, dt, inp) {
     r.airT += dt;
     r.vy -= G * dt; r.y += r.vy * dt; r.s = s1;
     // giros y agarres en el aire
-    const spinIn = Math.abs(inp.steer) > 0.55 ? (inp.steer - Math.sign(inp.steer) * 0.55) / 0.45 : 0;
+    // saliendo del muro con la dirección apretada no giras: suelta y vuelve a apretar para hacer un 360
+    if (r.spinLock && Math.sign(inp.steer) !== r.spinLock) r.spinLock = 0;
+    const spinIn = r.spinLock ? 0 : Math.abs(inp.steer) > 0.55 ? (inp.steer - Math.sign(inp.steer) * 0.55) / 0.45 : 0;
     if (spinIn !== 0) r.spin += spinIn * st.spin * dt;
     else { const tgt = Math.round(r.spin / TAU) * TAU; const d = tgt - r.spin; if (Math.abs(d) < 1.3) r.spin += Math.sign(d) * Math.min(Math.abs(d), dt * 5.5); }
     if (inp.trick) { r.grab = 1; r.grabT += dt; } else r.grab = 0;
@@ -455,18 +478,20 @@ window.addEventListener('resize', checkRotate);
   for (const [el, k] of [[L, 'brake'], [R, 'jump']]) { el.addEventListener('pointerdown', e => down(e, k)); el.addEventListener('pointerup', e => up(e, k)); el.addEventListener('pointercancel', e => up(e, k)); el.addEventListener('pointerleave', e => up(e, k)); }
   // en la zona izquierda: mantener = freno; deslizar el dedo a los lados = manubrio (para curvas cerradas y escaleras)
   L.addEventListener('pointerdown', e => { touchBar.on = true; touchBar.x0 = e.clientX; touchBar.v = 0; });
-  L.addEventListener('pointermove', e => { if (!touchBar.on) return; const dx = e.clientX - touchBar.x0; touchBar.v = Math.abs(dx) < 8 ? 0 : clamp((dx - Math.sign(dx) * 8) / 70, -1, 1); });
+  L.addEventListener('pointermove', e => { touchBar.lastX = e.clientX; if (!touchBar.on) return; const dx = e.clientX - touchBar.x0; touchBar.v = Math.abs(dx) < 8 ? 0 : clamp((dx - Math.sign(dx) * 8) / 70, -1, 1); });
   const offBar = () => { touchBar.on = false; touchBar.v = 0; };
   L.addEventListener('pointerup', offBar); L.addEventListener('pointercancel', offBar); L.addEventListener('pointerleave', offBar);
 }
 
 // manubrio con el mouse (escritorio): la posición horizontal del cursor es el manubrio; el teclado inclina
-const mouseBar = { x: 0, seen: false, inside: false };
+const mouseBar = { x: 0, c: 0, seen: false, inside: false };
 if (save.mouseBar == null) save.mouseBar = true;
-window.addEventListener('mousemove', (e) => { if (state !== 'race' && state !== 'countdown') return; mouseBar.x = e.clientX / Math.max(1, window.innerWidth) * 2 - 1; mouseBar.seen = true; mouseBar.inside = true; });
+window.addEventListener('mousemove', (e) => { if (state !== 'race' && state !== 'countdown') return; const nx = e.clientX / Math.max(1, window.innerWidth) * 2 - 1;
+  if (mouseBar.c) { const d = Math.abs(nx - mouseBar.x) * 0.35; mouseBar.c = Math.abs(mouseBar.c) <= d ? 0 : mouseBar.c - Math.sign(mouseBar.c) * d; }
+  mouseBar.x = nx; mouseBar.seen = true; mouseBar.inside = true; });
 document.addEventListener('mouseleave', () => { mouseBar.inside = false; });
 const usingMouseBar = () => !isTouch && save.mouseBar && mouseBar.seen && mouseBar.inside;
-function mouseBarValue() { let x = mouseBar.x; if (Math.abs(x) < 0.06) return 0; x -= Math.sign(x) * 0.06; return clamp(x / 0.55, -1, 1); }
+function mouseBarValue() { let x = mouseBar.x - mouseBar.c; if (Math.abs(x) < 0.06) return 0; x -= Math.sign(x) * 0.06; return clamp(x / 0.55, -1, 1); }
 // manubrio táctil: arrastrar el dedo en la zona del freno (izquierda)
 const touchBar = { on: false, x0: 0, v: 0 };
 function playerInput() {
@@ -531,7 +556,8 @@ function updateCamera(dt) {
   camState.pitch = lerp(camState.pitch, targetPitch, Math.min(1, dt * 5));
   const steerAmt = p.uv / Math.max(p.stats.steer, 1);
   // inclinación como moto de carrera: la cámara (casco) se tumba con la bici
-  const rollT = -(p.lean || 0) * 0.9 + (p.wall ? -p.wall * 0.45 : 0);
+  // la cabeza del ciclista se mantiene más derecha que la bici (como en la vida real)
+  const rollT = -(p.lean || 0) * (p.veh === 'bici' ? 0.5 : 0.9) + (p.wall ? -p.wall * 0.45 : 0);
   const sec = T.secAt(p.s);
   camState.roll = lerp(camState.roll, rollT, Math.min(1, dt * 8));
   const yawRel = Math.atan2(p.uv + p.slide, Math.max(p.v, 2)) * 0.6 + p.spin;
@@ -633,6 +659,7 @@ function frame(now) {
       }
     }
     clackAcc -= dt;
+    riders.forEach(r => unstick(r, sdt));
     riders.forEach(r => computeLean(r, sdt));
     // posiciones
     const order = [...riders].sort((a, b) => (a.finished && b.finished) ? a.time - b.time : a.finished ? -1 : b.finished ? 1 : b.s - a.s);
@@ -649,7 +676,7 @@ function frame(now) {
     // lugares y gritos
     const sec = T.secAt(player.s);
     if (sec.type === 'salto' && player.s - sec.s0 < 8 && player.v > 20 && !player.air && msgTimer <= 0) showMsg('¡Vas muy rápido para el salto, frena un poco!', 1.2);
-    if (sec !== lastPlace) { lastPlace = sec; if (sec.place) showMsg(sec.place, 2.4, 'place'); if (sec.type === 'muro') setTimeout(() => state === 'race' && showMsg('Pégate al muro pintado y salta: ¡wallride!', 2.2), 1400); if (sec.type === 'atajo') setTimeout(() => state === 'race' && showMsg((sec.side > 0 ? 'Por la derecha' : 'Por la izquierda') + ': atajo con más cajones', 2), 1500); }
+    if (sec !== lastPlace) { lastPlace = sec; if (sec.place) showMsg(sec.place, 2.4, 'place'); if (sec.type === 'muro') setTimeout(() => state === 'race' && showMsg('Sube por la rampa al muro pintado: ¡wallride!', 2.2), 1400); if (sec.type === 'atajo') setTimeout(() => state === 'race' && showMsg((sec.side > 0 ? 'Por la derecha' : 'Por la izquierda') + ': atajo con más cajones', 2), 1500); }
     shoutT -= dt;
     const crowded = ['calle', 'salto', 'meta', 'atajo', 'peralte', 'taller'].includes(sec.type);
     if (crowded && shoutT <= 0 && msgTimer <= 0) { shoutT = 5 + Math.random() * 5; showMsg('«' + SHOUTS[Math.floor(Math.random() * SHOUTS.length)] + '»', 1.4, 'shout'); if (Math.random() < 0.5) AudioSys.sfx.cheer(); }
@@ -658,7 +685,7 @@ function frame(now) {
     const L = scene.userData.lights, inT = sec.type === 'tunel' ? Math.min(1, (player.s - sec.s0) / 4, (sec.s1 - player.s) / 4) : 0;
     L.hemi.intensity = L.hemiBase * (1 - 0.6 * inT); L.sun.intensity = L.sunBase * (1 - 0.8 * inT);
     // meta
-    if (player.finished && state === 'race') { state = 'finishing'; finishTimer = 2.2; showBig(player.place === 1 ? '¡GANASTE, PO!' : '¡LLEGASTE! ' + ord(player.place), 2, 'go'); AudioSys.sfx.cheer(); }
+    if (player.finished && state === 'race') { state = 'finishing'; finishTimer = 2.2; showBig(solo ? '¡LLEGASTE!' : player.place === 1 ? '¡GANASTE, PO!' : '¡LLEGASTE! ' + ord(player.place), 2, 'go'); AudioSys.sfx.roar(solo ? 0.8 : player.place === 1 ? 1.3 : player.place <= 3 ? 1 : 0.7, 3.2); }
     if (state === 'finishing') { finishTimer -= dt; if (finishTimer <= 0) showResults(); }
     if (solo) soloTick();
     updateRivals(dt);
@@ -678,10 +705,26 @@ function computeLean(r, dt) {
   r.dyawS = lerp(r.dyawS || 0, dyaw, Math.min(1, dt * 8));
   const aLat = r.v * r.v * k + r.v * r.dyawS;
   const onBank = T.secAt(r.s).type === 'peralte';
-  const max = r.veh === 'carreton' ? (onBank ? 0.8 : 0.45) : 0.9;
+  const max = r.veh === 'carreton' ? (onBank ? 0.8 : 0.45) : (onBank ? 0.8 : 0.62);
   let tgt = Math.atan(aLat / G) + (r.steerIn || 0) * (r.isPlayer ? 0.28 : 0.12);
   if (r.air) tgt *= 0.35;
   r.lean = lerp(r.lean || 0, clamp(tgt, -max, max), Math.min(1, dt * 5));
+}
+// si te quedas atascado (en el hueco de un salto, contra algo o fuera de la pista), te devolvemos
+function unstick(r, now) {
+  if (r.finished || r.down > 0 || state !== 'race') { r.stuckT = 0; r.stuckS = r.s; return; }
+  if (r.stuckS == null || r.s - r.stuckS > 1.5) { r.stuckS = r.s; r.stuckT = 0; return; }
+  r.stuckT = (r.stuckT || 0) + now;
+  if (r.stuckT > (r.isPlayer ? 2.5 : 3)) backToTrack(r);
+}
+function backToTrack(r, msg = true) {
+  const sec = T.secAt(r.s);
+  let s = r.s + 3;
+  if (sec.type === 'salto') s = Math.max(s, sec.s0 + JUMP.l1 + 1);
+  r.s = Math.min(s, T.finishS - 1); r.u = 0; r.uv = 0; r.slide = 0; r.air = false; r.wall = 0; r.spin = 0; r.flip = 0; r.grab = 0;
+  r.v = Math.max(r.v, 5); r.y = T.ground(r.s, 0); r.vy = (T.ground(r.s + 0.3, 0) - T.ground(r.s - 0.3, 0)) / 0.6 * r.v; r.inv = 1.5;
+  r.stuckS = r.s; r.stuckT = 0;
+  if (r.isPlayer && msg) showMsg('Te devolvimos a la pista', 1.6);
 }
 function soloTick() {
   const p = player;
@@ -699,6 +742,8 @@ function soloTick() {
     if (ghostModel.userData.wheels) ghostModel.userData.wheels.forEach(w => w.rotation.x += 0.3);
   }
 }
+// ¿hay público cerca? (vallas a menos de 25 m)
+function crowdNear(s) { const C = scene && scene.userData.crowdS; if (!C || !C.length) return false; let lo = 0, hi = C.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (C[m] < s - 25) lo = m + 1; else hi = m; } return C[lo] != null && C[lo] < s + 25; }
 function pi_brake() { return autopilot ? false : input.brake; }
 function updateRivals(dt) {
   for (const r of riders) {
@@ -853,7 +898,7 @@ function renderShop() {
 }
 
 function startRace(seed, diff, opts = {}) {
-  mouseBar.seen = false; // el manubrio con mouse se activa cuando muevas el mouse ya en carrera
+  mouseBar.seen = false; mouseBar.c = 0; // el manubrio con mouse se activa cuando muevas el mouse ya en carrera
   solo = !!opts.solo; if (solo) cup = null;
   AudioSys.init();
   $('#loading').classList.remove('hidden');
@@ -886,6 +931,7 @@ $('#btnView').addEventListener('click', toggleView);
 $('#btnControl').addEventListener('click', () => { save.control = save.control === 'tilt' ? 'buttons' : 'tilt'; persist(); if (save.control === 'tilt') enableTilt().then(ok => { tilt.active = ok; }); renderMenu(); });
 $('#btnMouse').addEventListener('click', () => { save.mouseBar = !save.mouseBar; persist(); renderMenu(); });
 $('#btnInv').addEventListener('click', () => { save.tiltInv = !save.tiltInv; persist(); renderMenu(); });
+$('#btnBack').addEventListener('click', () => { if (player) { backToTrack(player); resume(); } });
 $('#btnCenter').addEventListener('click', () => { tilt.zero = tilt.raw; showMsg('Centrado', 0.8); });
 $('#btnCam').addEventListener('click', (e) => { e.preventDefault(); toggleView(); });
 
@@ -999,12 +1045,13 @@ window.CuestaAbajo = {
 
 // ---------- inicio ----------
 AudioSys.setMuted(!save.sound);
-if (save.vol == null) save.vol = isTouch ? 60 : 80;
-if (save.mus == null) save.mus = 70;
-AudioSys.setVolume(save.vol / 100); AudioSys.setMusicVolume(save.mus / 100);
-const syncVol = () => { $$('.js-vol').forEach(e => { e.value = save.vol; }); $$('.js-mus').forEach(e => { e.value = save.mus; }); };
-$$('.js-vol').forEach(e => e.addEventListener('input', () => { AudioSys.init(); save.vol = +e.value; if (save.vol > 0 && !save.sound) { save.sound = true; AudioSys.setMuted(false); renderMenu(); } AudioSys.setVolume(save.vol / 100); syncVol(); persist(); }));
-$$('.js-mus').forEach(e => e.addEventListener('input', () => { AudioSys.init(); save.mus = +e.value; AudioSys.setMusicVolume(save.mus / 100); syncVol(); persist(); }));
+if (save.mus == null) save.mus = 60;
+if (save.sfx == null) save.sfx = isTouch ? 65 : 80;
+AudioSys.setVolume(isTouch ? 0.7 : 0.85); AudioSys.setMusicVolume(save.mus / 100); AudioSys.setSfxVolume(save.sfx / 100);
+const syncVol = () => { $$('.js-mus').forEach(e => { e.value = save.mus; }); $$('.js-sfx').forEach(e => { e.value = save.sfx; }); };
+const unmute = () => { if (!save.sound) { save.sound = true; AudioSys.setMuted(false); renderMenu(); } };
+$$('.js-mus').forEach(e => e.addEventListener('input', () => { AudioSys.init(); save.mus = +e.value; if (save.mus > 0) unmute(); AudioSys.setMusicVolume(save.mus / 100); syncVol(); persist(); }));
+$$('.js-sfx').forEach(e => e.addEventListener('input', () => { AudioSys.init(); save.sfx = +e.value; if (save.sfx > 0) unmute(); AudioSys.setSfxVolume(save.sfx / 100); syncVol(); persist(); AudioSys.sfx.nut(); }));
 syncVol();
 if (save.control === 'tilt' && isTouch) enableTilt().then(ok => { tilt.active = ok; });
 try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* sin app instalable aquí */ }

@@ -76,6 +76,8 @@ export function buildTrack(route) {
       sec = sec || this.secAt(s);
       const ls = s - sec.s0;
       if (sec.type === 'salto') return jumpProfile(sec, ls);
+      // rampa curva pegada al muro pintado para subir al wallride
+      if (sec.type === 'muro') { const w = 1.9, hw = this.hwAt(s), t = clamp((u * sec.side - (hw - w)) / w, 0, 1); return 1.05 * t * t * smooth((ls - 6) / 6) * smooth((sec.len - 4 - ls) / 6); }
       // lomos de tierra: ondas que te hacen volar si vas rápido
       if (sec.bumps && ls > 6 && ls < sec.len - 6) { const ph = (ls - 6) / sec.bumps.w; return sec.bumps.h * (0.5 - 0.5 * Math.cos(ph * Math.PI * 2)) * (0.85 + 0.15 * Math.sin(u * 1.7 + ph)); }
       if (sec.type === 'peralte') {
