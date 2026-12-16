@@ -31,10 +31,12 @@ export function genRoute(seed, diffId = 'brava', opts = {}) {
   let turnSign = r() < 0.5 ? -1 : 1;
   const turn = (max) => { turnSign = r() < 0.7 ? -turnSign : turnSign; return Math.round(turnSign * rnd(max * 0.3, max)); };
   const n = Math.round(rnd(D.n[0], D.n[1]));
+  // zigzag: N quiebres alternados con curvatura máxima kMax (1/radio)
+  const zig = (len, kMax, nMin, nMax) => { const N = Math.round(rnd(nMin, nMax)); const deg = kMax * len * 2 / (Math.PI * Math.PI * N) * 180 / Math.PI; return { zig: N, turn: (r() < 0.5 ? -1 : 1) * Math.round(deg) }; };
   // bolsa de tramos obligatorios + relleno al azar
   const must = ['escalera', 'angosta', 'malla', 'peralte', 'callejon', 'muro', 'atajo', 'tunel',
-    'salto:camioneta', 'salto:contenedor', 'salto:cabina', 'salto:caja', 'bajada', 'lomos', 'sendero'];
-  const fill = ['calle', 'calle', 'callejon', 'escalera', 'angosta', 'tierra', 'lomos', 'sendero', 'bajada', 'bajada', 'salto:caja', 'peralte', 'malla', 'salto:camioneta', 'callejon'];
+    'salto:camioneta', 'salto:contenedor', 'salto:cabina', 'salto:caja', 'bajada', 'lomos', 'sendero', 'zigzag'];
+  const fill = ['zigzag', 'calle', 'callejon', 'escalera', 'angosta', 'tierra', 'lomos', 'sendero', 'bajada', 'bajada', 'salto:caja', 'peralte', 'malla', 'salto:camioneta', 'callejon'];
   const bag = must.slice();
   while (bag.length < n) bag.push(pick(fill));
   for (let k = bag.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [bag[k], bag[j]] = [bag[j], bag[k]]; }
@@ -44,6 +46,9 @@ export function genRoute(seed, diffId = 'brava', opts = {}) {
     const fam = (x) => x === 'angosta' ? 'escalera' : x === 'sendero' || x === 'lomos' ? 'tierra' : x;
     if (fam(a) === fam(b) && (fam(a) === 'salto' || fam(a) === 'escalera' || a === 'malla' || fam(a) === 'tierra')) { const j = (k + 3) % bag.length; [bag[k], bag[j]] = [bag[j], bag[k]]; }
   }
+  // no poner un salto justo después de un tramo muy empinado (llegarías demasiado rápido)
+  const steepT = new Set(['bajada', 'sendero', 'lomos', 'angosta', 'escalera', 'malla']);
+  for (let k = 1; k < bag.length; k++) if (bag[k].startsWith('salto') && steepT.has(bag[k - 1])) { const j = bag.findIndex((x, q) => q > 0 && !x.startsWith('salto') && !steepT.has(x) && !bag[q - 1].startsWith('salto') && !steepT.has(bag[q - 1]) && q !== k); if (j > 0) { const [it] = bag.splice(k, 1); bag.splice(j > k ? j - 1 : j, 0, it); } }
   bag.splice(Math.floor(bag.length / 2), 0, 'taller');
   // salidas distintas: rampa de madera, plaza con adoquines o mirador empinado
   let startKind = pick(['rampa', 'rampa', 'plaza', 'mirador']);
@@ -62,11 +67,12 @@ export function genRoute(seed, diffId = 'brava', opts = {}) {
     switch (t) {
       case 'calle': sections.push(['calle', { len: Math.round(rnd(40, 75)), grade: +(rnd(0.11, 0.24) * st).toFixed(3), turn: turn(45), surf: r() < 0.5 ? 'cemento' : 'adoquin', place: name() }]); break;
       case 'bajada': sections.push(['calle', { len: Math.round(rnd(35, 55)), grade: +(rnd(0.28, 0.4) * st).toFixed(3), turn: turn(14), surf: r() < 0.6 ? 'cemento' : 'adoquin', place: '¡Bajada empinada! ' + name() }]); break;
-      case 'angosta': sections.push(['escalera', { len: Math.round(rnd(30, 50)), hw: +rnd(1.05, 1.3).toFixed(2), grade: +Math.min(0.62, rnd(0.46, 0.58) * (0.9 + 0.1 * st)).toFixed(3), place: 'Escalera angosta · ' + name() }]); break;
+      case 'angosta': sections.push(['escalera', { ...(r() < 0.4 ? zig(40, 0.08, 2, 3) : {}), len: 40, hw: +rnd(1.05, 1.3).toFixed(2), grade: +Math.min(0.62, rnd(0.46, 0.58) * (0.9 + 0.1 * st)).toFixed(3), place: 'Escalera angosta · ' + name() }]); break;
       case 'lomos': sections.push(['tierra', { len: Math.round(rnd(50, 75)), grade: +(rnd(0.12, 0.18) * st).toFixed(3), turn: turn(25), bumps: { w: rnd(8, 11), h: rnd(0.3, 0.42) }, place: 'Lomos de tierra · ¡a volar!' }]); break;
-      case 'sendero': sections.push(['tierra', { len: Math.round(rnd(45, 70)), hw: +rnd(1.5, 1.9).toFixed(2), grade: +(rnd(0.24, 0.34) * st).toFixed(3), turn: turn(35), bumps: r() < 0.5 ? { w: rnd(7, 9), h: rnd(0.12, 0.2) } : null, place: 'Sendero de quebrada · tierra suelta' }]); break;
-      case 'callejon': sections.push(['callejon', { len: Math.round(rnd(55, 90)), grade: +(rnd(0.11, 0.2) * st).toFixed(3), turn: turn(30), mural: true, place: name() + ' · murales' }]); break;
-      case 'escalera': sections.push(['escalera', { len: Math.round(rnd(35, 65)), grade: +Math.min(0.62, rnd(0.42, 0.56) * (0.9 + 0.1 * st)).toFixed(3), place: name() }]); break;
+      case 'sendero': sections.push(['tierra', { ...zig(56, rnd(0.07, 0.1), 3, 4), len: 56, hw: +rnd(1.5, 1.9).toFixed(2), grade: +(rnd(0.24, 0.34) * st).toFixed(3), place: 'Sendero de quebrada · tierra suelta' }]); break;
+      case 'callejon': { const L = Math.round(rnd(55, 90)); sections.push(['callejon', Object.assign({ len: L, grade: +(rnd(0.11, 0.2) * st).toFixed(3), turn: turn(30), mural: true, place: name() + ' · murales' }, r() < 0.5 ? zig(L, rnd(0.07, 0.1) * (0.85 + 0.15 * st), 3, 5) : {})]); break; }
+      case 'escalera': { const L = Math.round(rnd(35, 65)); const z = r() < 0.6; sections.push(['escalera', Object.assign({ len: L, grade: +Math.min(0.62, rnd(0.42, 0.56) * (0.9 + 0.1 * st)).toFixed(3), place: (z ? 'Escalera en zigzag · ' : '') + name() }, z ? zig(L, rnd(0.08, 0.12), 3, 5) : {})]); break; }
+      case 'zigzag': { const L = Math.round(rnd(60, 90)); sections.push(['calle', Object.assign({ len: L, grade: +(rnd(0.16, 0.24) * st).toFixed(3), surf: r() < 0.5 ? 'adoquin' : 'cemento', place: 'Bajada en zigzag · ' + name() }, zig(L, rnd(0.07, 0.1) * (0.85 + 0.15 * st), 3, 4))]); break; }
       case 'malla': sections.push(['malla', { len: Math.round(rnd(45, 75)), grade: +(rnd(0.28, 0.38) * (0.9 + 0.1 * st)).toFixed(3), place: 'Rampa de malla · ' + name() }]); break;
       case 'peralte': sections.push(['peralte', { len: Math.round(rnd(40, 60)), grade: +rnd(0.06, 0.1).toFixed(3), turn: (r() < 0.5 ? -1 : 1) * Math.round(rnd(95, 150)), place: 'Peralte de madera' }]); break;
       case 'muro': sections.push(['muro', { len: Math.round(rnd(50, 65)), grade: +rnd(0.09, 0.13).toFixed(3), turn: turn(12), place: 'Muro pintado · wallride' }]); break;

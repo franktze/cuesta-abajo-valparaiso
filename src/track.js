@@ -56,7 +56,9 @@ export function buildTrack(route) {
     if (sec.type === 'rampa') { hw = ls < rf ? sec.hw : sec.hw - (sec.hw - rhw) * smooth((ls - rf) / 6); sec.gradeEnd = rg; }
     else hw = prevHW + (hw - prevHW) * smooth(ls / 5);
     const tRel = clamp(ls / sec.len, 0, 1);
-    const dth = (sec.turn || 0) * Math.PI / 180 * (Math.PI / 2) * Math.sin(Math.PI * tRel) * DS / sec.len;
+    // zig > 1: curvas alternadas izquierda-derecha dentro del tramo (cada una de "turn" grados)
+    const zN = sec.zig || 1;
+    const dth = (sec.turn || 0) * Math.PI / 180 * (Math.PI / 2) * zN * Math.sin(Math.PI * zN * tRel) * DS / sec.len;
     X[i] = x; Y[i] = y; Z[i] = z; TH[i] = th; HW[i] = hw; G[i] = g; SEC[i] = si; K[i] = dth / DS;
     th += dth; x += Math.sin(th) * DS; z -= Math.cos(th) * DS; y -= g * DS;
   }
@@ -121,7 +123,7 @@ function genContent(T, rng) {
     const lane = () => (rng() * 2 - 1) * (hw - 0.9);
     switch (sec.type) {
       case 'tierra':
-        for (let k = 0; k < 3; k++) add({ kind: rng() < 0.5 ? 'caja' : 'barril', s: sec.s0 + 14 + k * (L - 20) / 3 + rng() * 6, u: lane(), hw: 0.45, hl: 0.45, h: 0.8 });
+        if (!sec.bumps) for (let k = 0; k < 3; k++) add({ kind: rng() < 0.5 ? 'caja' : 'barril', s: sec.s0 + 14 + k * (L - 20) / 3 + rng() * 6, u: lane(), hw: 0.45, hl: 0.45, h: 0.8 });
         nutRow(sec.s0 + 8, lane());
         break;
       case 'calle': {

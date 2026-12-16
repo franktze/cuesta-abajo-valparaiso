@@ -23,6 +23,7 @@
   <div class="h-tr"><div id="hSpeed" class="panel">0</div><div class="panel h-nuts"><img src="assets/tuerca.svg" alt="tuercas"><span id="hNuts">0</span></div></div>
   <div id="hCup" class="panel hidden"></div>
   <div id="hTrick"></div>
+  <div id="barInd" class="hidden"><i></i><small>manubrio</small></div>
   <div class="h-bars">
     <div class="row"><span>FRENO</span><div class="b"><i id="bHeat"></i></div></div>
     <div class="row"><span>DAÑO</span><div class="b"><i id="bDmg"></i></div></div>
@@ -47,7 +48,7 @@
 </div>
 <!-- Modo inclinación: tocar a la derecha salta, mantener a la izquierda frena -->
 <div id="tiltPad" class="hidden" aria-hidden="true">
-  <div id="padL" class="pad"><span>FRENO<small>mantén</small></span></div>
+  <div id="padL" class="pad"><span>FRENO<small>mantén · desliza = manubrio</small></span></div>
   <div id="padR" class="pad"><span>SALTO<small>toca · mantén en el aire: truco</small></span></div>
 </div>
 <div id="rotate" class="hidden"><div>📱↻<br>Gira el celular<br><small>se maneja en horizontal, inclinándolo</small></div></div>
@@ -75,6 +76,7 @@
     <div class="menu-buttons">
       <button class="btn small ghost" id="btnSound">Sonido: sí</button>
       <button class="btn small ghost" id="btnView">Vista: primera persona</button>
+      <button class="btn small ghost" id="btnMouse">Manubrio con mouse: sí</button>
       <button class="btn small ghost hidden" id="btnControl">Control: inclinar el celular</button>
       <button class="btn small ghost hidden" id="btnInv">Inclinación: normal</button>
     </div>
@@ -118,7 +120,8 @@
       <div class="box">
         <h3>Teclado</h3>
         <table>
-          <tr><td><kbd>←</kbd> <kbd>→</kbd> o <kbd>A</kbd> <kbd>D</kbd></td><td>Doblar. En el aire: girar (360, 720…).</td></tr>
+          <tr><td>Mouse</td><td>Manubrio: mueve el cursor a la izquierda o derecha de la pantalla. Manda a poca velocidad (escaleras, curvas cerradas).</td></tr>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd> o <kbd>A</kbd> <kbd>D</kbd></td><td>Inclinarte como moto: manda cuando vas rápido y, si te tumbas hacia adentro de la curva, agarras más. Sin mouse, también mueve el manubrio. En el aire, a fondo: girar (360, 720…).</td></tr>
           <tr><td><kbd>Espacio</kbd> o <kbd>↓</kbd></td><td>Freno. Si abusas, se calienta. Freno + dirección en curva: derrape.</td></tr>
           <tr><td><kbd>↑</kbd> <kbd>W</kbd> <kbd>Z</kbd></td><td>Salto. Justo en el borde de una rampa: impulso. Junto al muro pintado: wallride.</td></tr>
           <tr><td><kbd>X</kbd> o <kbd>K</kbd></td><td>Agarre en el aire: superman o sin manos (suéltalo antes de caer).</td></tr>
@@ -129,7 +132,7 @@
       </div>
       <div class="box">
         <h3>Táctil</h3>
-        <p><b>Inclinar (recomendado)</b>: pon el celular en horizontal e inclínalo como volante para doblar y para girar en el aire. Toca la mitad derecha para saltar (mantén en el aire para el agarre) y mantén la mitad izquierda para frenar; en el aire, la izquierda hace el mortal hacia atrás. En la pausa puedes centrar la inclinación.</p>
+        <p><b>Inclinar (recomendado)</b>: pon el celular en horizontal e inclínalo para tumbar la bici (y a fondo en el aire para girar). Para el manubrio, desliza el pulgar a los lados en la zona del freno: sirve en escaleras y curvas cerradas. Toca la mitad derecha para saltar (mantén en el aire para el agarre) y mantén la mitad izquierda para frenar; en el aire, la izquierda hace el mortal hacia atrás. En la pausa puedes centrar la inclinación.</p>
         <p><b>Botones</b>: ◀ ▶ abajo a la izquierda; FRENO, SALTO y TRUCO a la derecha. Se cambia en el menú.</p>
       </div>
       <div class="box">

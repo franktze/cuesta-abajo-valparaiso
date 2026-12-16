@@ -243,3 +243,11 @@ body.in-menu #scr-menu { background: transparent; }
 .cup-h { margin: 10px 0 0; }
 .cup-card { border-color: var(--mostaza); }
 .cup-card { grid-column: 1 / -1; }
+
+#barInd { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(40vw, 260px); height: 10px; background: rgba(21,21,21,.5); border: 2px solid var(--ink); }
+#barInd i { position: absolute; top: -5px; width: 8px; height: 16px; margin-left: -4px; background: var(--mostaza); border: 2px solid var(--ink); left: 50%; }
+#barInd small { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: .08em; text-shadow: 1px 1px 0 #000; }
+
+#hCup.ahead { background: rgba(47,120,70,.85); }
+.tt-list { display: grid; gap: 6px; margin: 6px 0 8px; }
+.tt-list .btn { text-align: left; font-size: 14px; }
