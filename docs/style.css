@@ -251,3 +251,7 @@ body.in-menu #scr-menu { background: transparent; }
 #hCup.ahead { background: rgba(47,120,70,.85); }
 .tt-list { display: grid; gap: 6px; margin: 6px 0 8px; }
 .tt-list .btn { text-align: left; font-size: 14px; }
+
+.vol-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 8px 0 4px; font-family: var(--display); font-size: 15px; }
+.vol-row label { display: flex; align-items: center; gap: 10px; }
+.vol-row input[type=range] { width: min(46vw, 200px); accent-color: var(--oxido); height: 28px; }

@@ -2,17 +2,22 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const AudioSys = (() => {
   let ac = null, master, musicBus, sfxBus, noiseBuf;
   let rollSrc, rollF, rollG, windG, windF, brakeG, crowdG, crowdF;
-  let muted = false, mode = null, nextT = 0, stepIdx = 0, timer = null, echoBus = null;
+  let muted = false, vol = 0.8, musVol = 0.7, comp = null, mode = null, nextT = 0, stepIdx = 0, timer = null, echoBus = null;
   const ks = new Map();
 
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ac = new AC();
-    master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
-    musicBus = ac.createGain(); musicBus.gain.value = 0.32; musicBus.connect(master);
-    sfxBus = ac.createGain(); sfxBus.gain.value = 0.85; sfxBus.connect(master);
+    // en el celular, búfer más grande (menos cortes) y un limitador al final para que nunca sature
+    const mobile = matchMedia('(pointer: coarse)').matches;
+    try { ac = new AC({ latencyHint: mobile ? 'playback' : 'interactive' }); } catch (e) { ac = new AC(); }
+    comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.25;
+    const out = ac.createGain(); out.gain.value = 0.85;
+    master = ac.createGain(); master.gain.value = muted ? 0 : vol; master.connect(comp); comp.connect(out); out.connect(ac.destination);
+    musicBus = ac.createGain(); musicBus.gain.value = 0.3 * musVol; musicBus.connect(master);
+    sfxBus = ac.createGain(); sfxBus.gain.value = 0.6; sfxBus.connect(master);
     // eco para el túnel
     echoBus = ac.createGain(); echoBus.gain.value = 0;
     const dl = ac.createDelay(0.5); dl.delayTime.value = 0.13; const fb = ac.createGain(); fb.gain.value = 0.35;
@@ -35,20 +40,33 @@ const AudioSys = (() => {
     timer = setInterval(schedule, 30);
   }
   const ok = () => ac && ac.state === 'running';
-  function setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : 0.9, ac.currentTime, 0.05); }
-  function setTarget(g, v, tc = 0.06) { if (ac) g.gain.setTargetAtTime(v, ac.currentTime, tc); }
+  function setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : vol, ac.currentTime, 0.05); }
+  function setVolume(v) { vol = clamp(v, 0, 1); if (ac && !muted) master.gain.setTargetAtTime(vol, ac.currentTime, 0.05); }
+  function setMusicVolume(v) { musVol = clamp(v, 0, 1); if (ac) musicBus.gain.setTargetAtTime(0.3 * musVol, ac.currentTime, 0.05); }
+  // no repetir el mismo efecto más de una vez cada 45 ms (evita amontonar sonidos y cortes)
+  const lastFx = {};
+  const rate = (name) => { const t = ac.currentTime; if (lastFx[name] && t - lastFx[name] < 0.045) return false; lastFx[name] = t; return true; };
+  // solo reprograma un parámetro si cambió de verdad (en celulares, miles de eventos por segundo terminan cortando el audio)
+  function setParam(prm, v, tc) {
+    if (!ac) return;
+    const last = prm._last;
+    if (last != null && Math.abs(v - last) < Math.max(0.004, Math.abs(last) * 0.03)) return;
+    prm._last = v; const t = ac.currentTime;
+    prm.cancelScheduledValues(t); prm.setTargetAtTime(v, t, tc);
+  }
+  function setTarget(g, v, tc = 0.06) { setParam(g.gain, v, tc); }
 
   const SURF_F = { tierra: 260, cemento: 900, adoquin: 620, madera: 420, metal: 1900 };
   function updateRide(speed, surf, onGround, braking, crowd, tunnel) {
     if (!ok()) return;
     const s = clamp(speed / 26, 0, 1.2);
-    setTarget(rollG, onGround ? 0.05 + s * 0.28 : 0, 0.04);
-    rollF.frequency.setTargetAtTime((SURF_F[surf] || 700) * (0.8 + s * 0.6), ac.currentTime, 0.08);
-    setTarget(windG, s * s * 0.22, 0.1);
-    windF.frequency.setTargetAtTime(700 + s * 1500, ac.currentTime, 0.1);
-    setTarget(brakeG, braking && onGround ? 0.08 + s * 0.22 : 0, 0.03);
-    setTarget(crowdG, crowd * 0.22, 0.25);
-    setTarget(echoBus, tunnel ? 0.7 : 0, 0.2);
+    setTarget(rollG, onGround ? 0.04 + s * 0.2 : 0, 0.04);
+    setParam(rollF.frequency, (SURF_F[surf] || 700) * (0.8 + s * 0.6), 0.08);
+    setTarget(windG, s * s * 0.15, 0.1);
+    setParam(windF.frequency, 700 + s * 1500, 0.1);
+    setTarget(brakeG, braking && onGround ? 0.06 + s * 0.14 : 0, 0.03);
+    setTarget(crowdG, crowd * 0.15, 0.25);
+    setTarget(echoBus, tunnel ? 0.45 : 0, 0.2);
   }
   function silenceRide() { if (!ac) return; [rollG, windG, brakeG, crowdG].forEach(g => setTarget(g, 0, 0.08)); }
 
@@ -64,18 +82,18 @@ const AudioSys = (() => {
   const sfx = {
     jump() { if (!ok()) return; const t = ac.currentTime; tone(t, 'triangle', 180, 420, 0.25, 0.18); noiseHit(t, 1200, 1, 0.2, 0.12); },
     boost() { if (!ok()) return; const t = ac.currentTime; tone(t, 'sawtooth', 220, 880, 0.12, 0.25); },
-    land(h) { if (!ok()) return; const t = ac.currentTime; tone(t, 'sine', 120, 45, 0.35 * h, 0.22); noiseHit(t, 500, 0.8, 0.3 * h, 0.15); },
-    clack() { if (!ok()) return; noiseHit(ac.currentTime, 1500, 2, 0.12, 0.035); },
+    land(h) { if (!ok() || !rate('land')) return; const t = ac.currentTime; tone(t, 'sine', 120, 45, 0.35 * h, 0.22); noiseHit(t, 500, 0.8, 0.3 * h, 0.15); },
+    clack() { if (!ok() || !rate('clack')) return; noiseHit(ac.currentTime, 1500, 2, 0.12, 0.035); },
     crash() { if (!ok()) return; const t = ac.currentTime; noiseHit(t, 400, 0.6, 0.7, 0.5); tone(t, 'square', 90, 40, 0.25, 0.3); for (let i = 0; i < 6; i++) noiseHit(t + 0.08 + i * 0.06 + Math.random() * 0.03, 2500 + Math.random() * 2500, 6, 0.18, 0.05); },
-    nut() { if (!ok()) return; const t = ac.currentTime; tone(t, 'square', 1320, 0, 0.07, 0.07); tone(t + 0.06, 'square', 1760, 0, 0.07, 0.1); },
-    trick() { if (!ok()) return; const t = ac.currentTime; noiseHit(t, 2000, 0.7, 0.25, 0.3, 'bandpass'); },
-    cheer() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 5; i++) noiseHit(t + i * 0.05, 700 + Math.random() * 900, 1.2, 0.25, 0.6); },
+    nut() { if (!ok() || !rate('nut')) return; const t = ac.currentTime; tone(t, 'square', 1320, 0, 0.07, 0.07); tone(t + 0.06, 'square', 1760, 0, 0.07, 0.1); },
+    trick() { if (!ok() || !rate('trick')) return; const t = ac.currentTime; noiseHit(t, 2000, 0.7, 0.25, 0.3, 'bandpass'); },
+    cheer() { if (!ok() || !rate('cheer')) return; const t = ac.currentTime; for (let i = 0; i < 5; i++) noiseHit(t + i * 0.05, 700 + Math.random() * 900, 1.2, 0.25, 0.6); },
     bark() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 2; i++) { tone(t + i * 0.16, 'sawtooth', 520, 300, 0.18, 0.09); noiseHit(t + i * 0.16, 900, 2, 0.12, 0.08); } },
     beep(hi) { if (!ok()) return; tone(ac.currentTime, 'square', hi ? 880 : 440, 0, 0.18, hi ? 0.55 : 0.18); },
     buy() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { noiseHit(t + i * 0.09, 3200, 8, 0.22, 0.06); } tone(t + 0.28, 'triangle', 660, 0, 0.2, 0.25); },
     click() { if (!ok()) return; noiseHit(ac.currentTime, 2400, 4, 0.12, 0.03); },
     cable() { if (!ok()) return; const t = ac.currentTime; tone(t, 'sawtooth', 70, 60, 0.12, 0.35); noiseHit(t, 5000, 1, 0.12, 0.3, 'highpass'); },
-    cone() { if (!ok()) return; const t = ac.currentTime; tone(t, 'triangle', 300, 200, 0.18, 0.12); }
+    cone() { if (!ok() || !rate('cone')) return; const t = ac.currentTime; tone(t, 'triangle', 300, 200, 0.18, 0.12); }
   };
 
   // ---------- Música original: guitarra (Karplus-Strong) + acordeón ----------
@@ -153,6 +171,6 @@ const AudioSys = (() => {
     }
   }
   function music(m) { if (mode === m) return; mode = m; stepIdx = 0; if (ac) nextT = ac.currentTime + 0.08; }
-  return { init, setMuted, updateRide, silenceRide, sfx, music, get ready() { return ok(); } };
+  return { init, setMuted, setVolume, setMusicVolume, updateRide, silenceRide, sfx, music, get ready() { return ok(); } };
 })();
 export default AudioSys;

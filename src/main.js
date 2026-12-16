@@ -999,6 +999,13 @@ window.CuestaAbajo = {
 
 // ---------- inicio ----------
 AudioSys.setMuted(!save.sound);
+if (save.vol == null) save.vol = isTouch ? 60 : 80;
+if (save.mus == null) save.mus = 70;
+AudioSys.setVolume(save.vol / 100); AudioSys.setMusicVolume(save.mus / 100);
+const syncVol = () => { $$('.js-vol').forEach(e => { e.value = save.vol; }); $$('.js-mus').forEach(e => { e.value = save.mus; }); };
+$$('.js-vol').forEach(e => e.addEventListener('input', () => { AudioSys.init(); save.vol = +e.value; if (save.vol > 0 && !save.sound) { save.sound = true; AudioSys.setMuted(false); renderMenu(); } AudioSys.setVolume(save.vol / 100); syncVol(); persist(); }));
+$$('.js-mus').forEach(e => e.addEventListener('input', () => { AudioSys.init(); save.mus = +e.value; AudioSys.setMusicVolume(save.mus / 100); syncVol(); persist(); }));
+syncVol();
 if (save.control === 'tilt' && isTouch) enableTilt().then(ok => { tilt.active = ok; });
 try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* sin app instalable aquí */ }
 loadRoute(genRoute(newSeed(), 'brava'));
