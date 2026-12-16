@@ -242,3 +242,4 @@ body.in-menu #scr-menu { background: transparent; }
 .res-style b { color: var(--oxido); }
 .cup-h { margin: 10px 0 0; }
 .cup-card { border-color: var(--mostaza); }
+.cup-card { grid-column: 1 / -1; }

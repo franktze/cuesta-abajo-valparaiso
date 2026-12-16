@@ -17,8 +17,10 @@ export const DIFFS = [
   { id: 'extrema', name: 'Extrema', n: [19, 23], steep: 1.25, desc: 'Larga, más empinada y con más curvas. Pa\' valientes.' }
 ];
 
-export function genRoute(seed, diffId = 'brava') {
-  const r = mulberry(seed);
+const mix = (x) => { x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); return (x ^ (x >>> 16)) >>> 0; };
+export function genRoute(seed, diffId = 'brava', opts = {}) {
+  const r = mulberry(mix(seed));
+  for (let k = 0; k < 5; k++) r();
   const D = DIFFS.find(d => d.id === diffId) || DIFFS[1];
   const pick = (a) => a[Math.floor(r() * a.length)];
   const rnd = (a, b) => a + (b - a) * r();
@@ -44,7 +46,8 @@ export function genRoute(seed, diffId = 'brava') {
   }
   bag.splice(Math.floor(bag.length / 2), 0, 'taller');
   // salidas distintas: rampa de madera, plaza con adoquines o mirador empinado
-  const startKind = pick(['rampa', 'rampa', 'plaza', 'mirador']);
+  let startKind = pick(['rampa', 'rampa', 'plaza', 'mirador']);
+  if (opts.start) startKind = opts.start;
   const sections = [];
   if (startKind === 'rampa') sections.push(['rampa', { len: 36, hw: 4.2, flat: 12, rampG: +rnd(0.34, 0.44).toFixed(3), hwEnd: rnd(2.6, 3.2), surf: 'madera', place: cerro + ' · la rampa de salida' }]);
   else if (startKind === 'plaza') sections.push(['rampa', { len: 34, hw: 5.0, flat: 10, rampG: +rnd(0.14, 0.2).toFixed(3), hwEnd: rnd(3.2, 3.8), surf: 'adoquin', place: cerro + ' · partida en la plaza' }]);
@@ -92,4 +95,6 @@ export function genRoute(seed, diffId = 'brava') {
 
 // Copa del Cerro: tres bajadas distintas seguidas; se suman los puntos de cada llegada.
 export const CUP_POINTS = [15, 12, 10, 8, 6, 4];
-export function cupSeeds(seed) { const r = mulberry(seed ^ 0x5bd1e995); return [0, 1, 2].map(() => Math.floor(r() * 2147483000) + 1); }
+export function cupSeeds(seed) { const r = mulberry(mix(seed ^ 0x5bd1e995)); return [0, 1, 2].map(() => Math.floor(r() * 2147483000) + 1); }
+// en la copa cada bajada parte distinto
+export function cupStarts(seed) { const a = ['rampa', 'plaza', 'mirador'], r = mulberry(mix(seed)); for (let k = 2; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; }

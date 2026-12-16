@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import AudioSys from './audio.js';
 import { VEHICLES, CITIES, PARTS, LEVEL_NAMES, MAX_LVL, partPrice, rideStats, statBars, RIVALS, SHOUTS, FALL_LINES } from './config.js';
 import { buildTrack, DS, JUMP, mulberry } from './track.js';
-import { genRoute, DIFFS, CUP_POINTS, cupSeeds } from './routegen.js';
+import { genRoute, DIFFS, CUP_POINTS, cupSeeds, cupStarts } from './routegen.js';
 import { buildWorld, positionObstacle } from './world.js';
 import { makeRider, makeCockpit } from './rider.js';
 
@@ -753,7 +753,8 @@ function renderRoutes() {
 }
 function startCup(diff) {
   const D = DIFFS.find(x => x.id === diff) || DIFFS[1];
-  cup = { diff: D.id, diffName: D.name, seeds: cupSeeds(newSeed()), idx: 0, table: {}, style: {}, places: [] };
+  const cs = newSeed();
+  cup = { diff: D.id, diffName: D.name, seeds: cupSeeds(cs), starts: cupStarts(cs), idx: 0, table: {}, style: {}, places: [] };
   startRace(cup.seeds[0], D.id);
 }
 function renderShop() {
@@ -778,7 +779,7 @@ function startRace(seed, diff) {
   save.lastSeed = seed; save.lastDiff = diff || 'brava'; persist();
   requestLandscape();
   setTimeout(() => {
-    setupRace(genRoute(seed, diff));
+    setupRace(genRoute(seed, diff, cup && cup.seeds.includes(seed) ? { start: cup.starts[cup.seeds.indexOf(seed)] } : {}));
     $('#hProg').innerHTML = '';
     $('#loading').classList.add('hidden');
     show(null); state = 'countdown'; AudioSys.music('race');
