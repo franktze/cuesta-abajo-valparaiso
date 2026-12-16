@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#151515">
+<meta name="description" content="Cuesta Abajo Valparaíso: descenso urbano en 3D y en primera persona por los cerros de Valparaíso.">
+<title>Cuesta Abajo Valparaíso</title>
+<meta name="claude:search" content="Juego de descenso urbano en 3D y en primera persona por los cerros de un Valparaíso inventado, en bici de descenso o carretón de rodamientos. Cada bajada se arma al azar con escaleras de baranda azul, rampas de malla, peraltes de madera donde te tumbas como moto, callejones con murales, vallas con público y saltos sobre camionetas y contenedores. En el celular se juega en horizontal inclinando el teléfono y tocando para saltar.">
+<link rel="icon" href="assets/tuerca.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="in-menu">
+<canvas id="game" aria-label="Juego Cuesta Abajo Valparaíso en 3D"></canvas>
+
+<!-- HUD de carrera -->
+<div id="hud" class="hidden" aria-live="polite">
+  <div class="h-tl"><div id="hPos" class="panel">1º</div><div id="hTime" class="panel">0:00.00</div><div class="panel h-score"><small>PUNTOS</small><span id="hScore">0</span></div></div>
+  <div class="h-tr"><div id="hSpeed" class="panel">0</div><div class="panel h-nuts"><img src="assets/tuerca.svg" alt="tuercas"><span id="hNuts">0</span></div></div>
+  <div id="hCup" class="panel hidden"></div>
+  <div id="hTrick"></div>
+  <div class="h-bars">
+    <div class="row"><span>FRENO</span><div class="b"><i id="bHeat"></i></div></div>
+    <div class="row"><span>DAÑO</span><div class="b"><i id="bDmg"></i></div></div>
+    <div class="row hidden" id="balWrap"><span>EQUILIB.</span><div class="b"><i id="bBal"></i></div></div>
+  </div>
+  <div id="hProg"></div>
+  <div id="hMsg"></div>
+  <div id="hBig"></div>
+</div>
+
+<!-- Controles táctiles -->
+<div id="touch" class="hidden" aria-hidden="true">
+  <div class="tgroup tleft">
+    <button class="tbtn" data-k="left" aria-label="Izquierda">◀</button>
+    <button class="tbtn" data-k="right" aria-label="Derecha">▶</button>
+  </div>
+  <div class="tgroup tright">
+    <button class="tbtn ttrick" data-k="trick" aria-label="Truco">TRUCO</button>
+    <button class="tbtn tbrake" data-k="brake" aria-label="Freno">FRENO</button>
+    <button class="tbtn tjump" data-k="jump" aria-label="Salto">SALTO</button>
+  </div>
+</div>
+<!-- Modo inclinación: tocar a la derecha salta, mantener a la izquierda frena -->
+<div id="tiltPad" class="hidden" aria-hidden="true">
+  <div id="padL" class="pad"><span>FRENO<small>mantén</small></span></div>
+  <div id="padR" class="pad"><span>SALTO<small>toca · mantén en el aire: truco</small></span></div>
+</div>
+<div id="rotate" class="hidden"><div>📱↻<br>Gira el celular<br><small>se maneja en horizontal, inclinándolo</small></div></div>
+<button id="btnPause" class="hidden" aria-label="Pausa">❚❚</button>
+<button id="btnCam" class="hidden" aria-label="Cambiar cámara">CÁM</button>
+<div id="loading" class="hidden">Armando el cerro…</div>
+
+<!-- MENÚ PRINCIPAL (con la bajada en 3D de fondo) -->
+<section id="scr-menu" class="screen active">
+  <div class="sheet menu-sheet">
+    <div class="logo3d">
+      <span class="kicker">DESCENSO URBANO · PRIMERA PERSONA</span><br>
+      <h1 class="logo"><span class="l1">CUESTA ABAJO</span><span class="l2">VALPARAÍSO</span></h1>
+      <p class="tagline">¡Baja, po! Escaleras, malla, peralte y murales hasta el plan.</p>
+    </div>
+    <nav class="menu-buttons">
+      <button class="btn big" data-go="vehicles">¡BAJA, PO!</button>
+      <button class="btn" data-go="shop">Taller del barrio</button>
+      <button class="btn" data-go="howto">Cómo jugar</button>
+      <button class="btn" data-go="credits">Créditos</button>
+    </nav>
+    <div class="wallet"><img src="assets/tuerca.svg" alt=""><span class="js-tuercas">0</span> tuercas <span class="sep">·</span> <span class="js-record">Récord: —</span></div>
+    <div class="seasons" id="seasonList"></div>
+    <p class="disclaimer">Cada bajada se arma al azar: un cerro distinto cada vez, con nombres inventados. Puedes repetir la última para mejorar tu tiempo. En el celular se maneja en horizontal, inclinándolo.</p>
+    <div class="menu-buttons">
+      <button class="btn small ghost" id="btnSound">Sonido: sí</button>
+      <button class="btn small ghost" id="btnView">Vista: primera persona</button>
+      <button class="btn small ghost hidden" id="btnControl">Control: inclinar el celular</button>
+      <button class="btn small ghost hidden" id="btnInv">Inclinación: normal</button>
+    </div>
+  </div>
+</section>
+
+<!-- VEHÍCULO -->
+<section id="scr-vehicles" class="screen">
+  <div class="sheet">
+    <header class="sheet-head"><button class="btn small" data-go="menu">← Volver</button><h2>¿En qué bajas?</h2></header>
+    <p class="lead">Temporada 1 · Valparaíso. La bici y el carretón están listos; los patines y la tabla vienen en camino.</p>
+    <div id="vehList" class="cards"></div>
+  </div>
+</section>
+
+<!-- RUTAS -->
+<section id="scr-routes" class="screen">
+  <div class="sheet">
+    <header class="sheet-head"><button class="btn small" data-go="vehicles">← Volver</button><h2>¿Qué tan brava?</h2></header>
+    <p class="lead">Vas en <b id="routeVeh">bici</b>. Cada bajada se arma al azar; cinco cabros de la pandilla te esperan en la rampa.</p>
+    <div id="routeList" class="cards"></div>
+  </div>
+</section>
+
+<!-- TALLER -->
+<section id="scr-shop" class="screen">
+  <div class="sheet">
+    <header class="sheet-head"><button class="btn small" data-go="back">← Volver</button><h2>Taller del barrio</h2></header>
+    <p class="lead">El Tío Lucho te atiende: <em>"Con tuercas se arregla todo, cabro."</em> Mejoras para tu <b id="shopVeh">bici</b>.</p>
+    <div class="wallet"><img src="assets/tuerca.svg" alt=""><span class="js-tuercas">0</span> tuercas</div>
+    <div id="statBars" class="stats"></div>
+    <div id="partList" class="parts"></div>
+  </div>
+</section>
+
+<!-- CÓMO JUGAR -->
+<section id="scr-howto" class="screen">
+  <div class="sheet">
+    <header class="sheet-head"><button class="btn small" data-go="menu">← Volver</button><h2>Cómo jugar</h2></header>
+    <div class="howto">
+      <div class="box">
+        <h3>Teclado</h3>
+        <table>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd> o <kbd>A</kbd> <kbd>D</kbd></td><td>Doblar. En el aire: girar (360, 720…).</td></tr>
+          <tr><td><kbd>Espacio</kbd> o <kbd>↓</kbd></td><td>Freno. Si abusas, se calienta. Freno + dirección en curva: derrape.</td></tr>
+          <tr><td><kbd>↑</kbd> <kbd>W</kbd> <kbd>Z</kbd></td><td>Salto. Justo en el borde de una rampa: impulso. Junto al muro pintado: wallride.</td></tr>
+          <tr><td><kbd>X</kbd> o <kbd>K</kbd></td><td>Agarre en el aire: superman o sin manos (suéltalo antes de caer).</td></tr>
+          <tr><td>Freno en el aire</td><td>Mortal hacia atrás (backflip). Termina la vuelta antes de tocar el suelo.</td></tr>
+          <tr><td><kbd>C</kbd></td><td>Primera / tercera persona.</td></tr>
+          <tr><td><kbd>P</kbd> o <kbd>Esc</kbd></td><td>Pausa. <kbd>M</kbd> silencia.</td></tr>
+        </table>
+      </div>
+      <div class="box">
+        <h3>Táctil</h3>
+        <p><b>Inclinar (recomendado)</b>: pon el celular en horizontal e inclínalo como volante para doblar y para girar en el aire. Toca la mitad derecha para saltar (mantén en el aire para el agarre) y mantén la mitad izquierda para frenar; en el aire, la izquierda hace el mortal hacia atrás. En la pausa puedes centrar la inclinación.</p>
+        <p><b>Botones</b>: ◀ ▶ abajo a la izquierda; FRENO, SALTO y TRUCO a la derecha. Se cambia en el menú.</p>
+      </div>
+      <div class="box">
+        <h3>La bajada</h3>
+        <ul>
+          <li>La pendiente te acelera sola. En las <b>escaleras</b> (y más en las angostas) frena o pierdes el equilibrio.</li>
+          <li>La <b>rampa de malla</b> va sobre la escalera: es lisa y rápida.</li>
+          <li>En las curvas y el <b>peralte de madera</b> te tumbas como moto de carrera: dobla fuerte sin frenar.</li>
+          <li>En las curvas cerradas, frena o <b>derrapa</b> (freno + dirección) o te vas a las vallas.</li>
+          <li>Salta la <b>camioneta</b>, el <b>contenedor</b> y el <b>ascensor en reparación</b>: con poca velocidad no llegas.</li>
+          <li><b>Cables colgando</b>: no se tocan, no saltes debajo de ellos.</li>
+          <li><b>Atajo</b>: en la bifurcación, el lado del letrero es más rápido pero tiene más cajones.</li>
+          <li>Si te caes pierdes unos segundos y la máquina queda dañada (menos velocidad) hasta el próximo taller.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Piruetas y puntos</h3>
+        <ul>
+          <li>En el aire: <b>gira</b> doblando (360, 720…), <b>mortal</b> con el freno y <b>agarre</b> con el botón de truco. Mezcla para más puntos.</li>
+          <li>Aterriza derecho: si caes chueco o a medio mortal, te vas al suelo y pierdes los puntos de ese salto.</li>
+          <li>Encadena trucos (saltos, wallride, derrapes) sin caerte y sube el <b>combo</b> hasta x3.</li>
+          <li>Los <b>lomos de tierra</b> te hacen volar si vas rápido: buen lugar para piruetas.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Copa del Cerro</h3>
+        <p>Tres bajadas distintas seguidas. Cada llegada da puntos (1º 15, 2º 12, 3º 10, 4º 8, 5º 6, 6º 4) y gana la copa quien suma más. Si empatan, desempatan los puntos de piruetas.</p>
+      </div>
+      <div class="box">
+        <h3>Tuercas</h3>
+        <p>Por tu lugar en la meta, por recogerlas en el camino, por los puntos de piruetas y por ganar la copa. Gástalas en el Taller del barrio, en orden: rodamientos, dirección, freno, chasis, ruedas y casco.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CRÉDITOS -->
+<section id="scr-credits" class="screen">
+  <div class="sheet">
+    <header class="sheet-head"><button class="btn small" data-go="menu">← Volver</button><h2>Créditos</h2></header>
+    <div class="credits">
+      <p class="big-quote">Inspirado en los carretones de Valparaíso y en el Red Bull Valparaíso Cerro Abajo 2025 — juego no oficial, sin afiliación.</p>
+      <p>Para los cabros que armaban el carretón con lo que había y para los que bajan el cerro en bici por las escaleras.</p>
+      <p><b>Ciudad</b>: generada en el navegador con Three.js; cada bajada sale de una semilla al azar y se puede repetir. Nombres de pasajes y cerros inventados. No se usaron modelos ni add-ons externos de Blender.</p>
+      <p><b>Dirección de arte</b>: original, en el espíritu del grabado porteño y de la escultura en hierro y madera del puerto, con cariño y respeto a artistas como Loro Coirón y Juca. Ninguna obra de ellos fue copiada: murales, texturas y colores se generaron para este juego.</p>
+      <p><b>Música</b>: cueca y cumbia porteña originales, con guitarra y acordeón sintetizados en el navegador. Sin música con copyright.</p>
+      <p><b>Temporadas</b>: T1 Valparaíso (bici y carretón). Próximamente: T2 San Francisco y T3 Río de Janeiro, y los patines y la tabla.</p>
+      <img src="assets/trofeo-oro.svg" alt="" class="credit-trophy">
+    </div>
+  </div>
+</section>
+
+<!-- PAUSA -->
+<section id="scr-pause" class="screen overlay">
+  <div class="sheet small-sheet">
+    <h2>Pausa</h2>
+    <p class="lead">Respira, cabro. El cerro no se mueve.</p>
+    <div class="menu-buttons">
+      <button class="btn big" id="btnResume">Seguir bajando</button>
+      <button class="btn" id="btnRestart">Reiniciar la bajada</button>
+      <button class="btn" id="btnCenter">Centrar inclinación</button>
+      <button class="btn" id="btnQuit">Salir al menú</button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTADOS -->
+<section id="scr-results" class="screen overlay">
+  <div class="sheet small-sheet" id="resultsBody"></div>
+</section>
+
+<div id="grain" aria-hidden="true"></div>
+<script src="game.js"></script>
+</body>
+</html>

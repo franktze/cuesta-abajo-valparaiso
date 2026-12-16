@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 220" width="420" height="220"><defs>
+<pattern id="gubia" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect width="9" height="9" fill="#151515"/><path d="M0 4.5h6" stroke="#f1e8d4" stroke-width="1.5" stroke-linecap="round"/></pattern>
+<pattern id="olas" width="46" height="14" patternUnits="userSpaceOnUse"><path d="M0 8 q11.5 -7 23 0 t23 0" fill="none" stroke="#151515" stroke-width="2.2" stroke-linecap="round"/></pattern>
+<pattern id="chapa" width="6" height="10" patternUnits="userSpaceOnUse"><path d="M3 0v10" stroke="#151515" stroke-opacity=".35" stroke-width="1.3"/></pattern>
+<pattern id="veta" width="40" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 q10 -3 20 0 t20 0" fill="none" stroke="#6b4424" stroke-width="1.2"/></pattern></defs><rect width="420" height="220" fill="none"/>
+  <g stroke="#151515" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+   <rect x="40" y="96" width="320" height="34" rx="4" fill="#9a6a3c"/>
+   <rect x="40" y="96" width="320" height="34" fill="url(#veta)" stroke="none"/>
+   <path d="M120 96 v34 M240 96 v34" stroke-width="3"/>
+   <rect x="60" y="130" width="70" height="14" fill="#5b5f63"/><rect x="270" y="130" width="70" height="14" fill="#5b5f63"/>
+   <circle cx="80" cy="164" r="30" fill="#9aa0a4"/><circle cx="80" cy="164" r="17" fill="#5b5f63"/><circle cx="80" cy="164" r="7" fill="#151515"/>
+   <circle cx="320" cy="164" r="30" fill="#9aa0a4"/><circle cx="320" cy="164" r="17" fill="#5b5f63"/><circle cx="320" cy="164" r="7" fill="#151515"/>
+   <g fill="#151515" stroke="none"><circle cx="104" cy="164" r="3"/><circle cx="344" cy="164" r="3"/><circle cx="97" cy="181" r="3"/><circle cx="337" cy="181" r="3"/><circle cx="80" cy="188" r="3"/><circle cx="320" cy="188" r="3"/><circle cx="63" cy="181" r="3"/><circle cx="303" cy="181" r="3"/><circle cx="56" cy="164" r="3"/><circle cx="296" cy="164" r="3"/><circle cx="63" cy="147.1" r="3"/><circle cx="303" cy="147.1" r="3"/><circle cx="79.9" cy="140" r="3"/><circle cx="319.9" cy="140" r="3"/><circle cx="96.9" cy="147" r="3"/><circle cx="336.9" cy="147" r="3"/></g>
+   <path d="M330 96 L350 40" stroke-width="8"/>
+   <path d="M300 40 h90" stroke-width="10"/>
+   <path d="M300 40 Q250 30 190 70" fill="none" stroke="#e0752d" stroke-width="5"/>
+   <path d="M60 130 L40 176 l26 0" fill="#151515"/>
+   <rect x="20" y="168" width="40" height="14" rx="3" fill="#151515"/>
+   <circle cx="56" cy="113" r="4.5" fill="#f1e8d4"/><path d="M53 113 h6" stroke-width="1.5"/><circle cx="104" cy="113" r="4.5" fill="#f1e8d4"/><path d="M101 113 h6" stroke-width="1.5"/><circle cx="136" cy="113" r="4.5" fill="#f1e8d4"/><path d="M133 113 h6" stroke-width="1.5"/><circle cx="184" cy="113" r="4.5" fill="#f1e8d4"/><path d="M181 113 h6" stroke-width="1.5"/><circle cx="216" cy="113" r="4.5" fill="#f1e8d4"/><path d="M213 113 h6" stroke-width="1.5"/><circle cx="264" cy="113" r="4.5" fill="#f1e8d4"/><path d="M261 113 h6" stroke-width="1.5"/><circle cx="296" cy="113" r="4.5" fill="#f1e8d4"/><path d="M293 113 h6" stroke-width="1.5"/><circle cx="344" cy="113" r="4.5" fill="#f1e8d4"/><path d="M341 113 h6" stroke-width="1.5"/>
+   <path d="M160 104 l60 18" stroke="#f1e8d4" stroke-width="2.5"/>
+   <text x="200" y="88" font-family="Arial Black,Impact,sans-serif" font-size="22" text-anchor="middle" fill="#151515" stroke="none">HECHO EN EL CERRO</text>
+  </g></svg>
