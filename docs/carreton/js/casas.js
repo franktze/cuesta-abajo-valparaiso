@@ -1,5 +1,5 @@
 // Casas porteñas: calamina, tinglado y estuco, ventanas con marco, miradores, balcones, techos de zinc
-import { M, lin, clamp, lerp } from './base.js';
+import { azar, M, lin, clamp, lerp } from './base.js';
 import { MUR } from './material.js';
 const COL = ['#c9553c', '#d8a63a', '#3f7f8f', '#8fc4ae', '#d98ba0', '#d9793a', '#e6dcc4', '#b7c8d2', '#dcc067', '#7fa35c', '#5d6fa3', '#a94a5c', '#e9e2d3', '#4f9a94', '#c98f6b', '#8d6fa0'].map(lin);
 const PUERTA = ['#7a2418', '#1d4a5c', '#2f5a36', '#4a2f1c', '#c7962c', '#6b2b4a', '#e8e0cc'].map(lin), BL = lin('#ece7da'), GR = lin('#7d7a74'), OSC = lin('#2b2723'), B1 = [1, 1, 1];
@@ -10,7 +10,7 @@ export function casa(G, r, f) {
   const { A, B, n } = f, w = Math.hypot(B[0] - A[0], B[2] - A[2]), E = [(B[0] - A[0]) / w, 0, (B[2] - A[2]) / w];
   const P = (x, y, d) => [A[0] + E[0] * x + n[0] * d, y, A[2] + E[2] * x + n[2] * d]; const suelo = x => lerp(f.ya, f.yb, x / w);
   const ymin = Math.min(f.ya, f.yb), y0 = Math.max(f.ya, f.yb) + .12, hp = r.en(2.75, 3.15), H = y0 + hp * f.pisos, prof = f.prof;
-  const mat = f.mural ? M.estuco : r.de([M.calamina, M.calamina, M.calamina, M.tinglado, M.estuco, M.estuco, M.descascarado, M.estucoroto]);
+  const re = azar(Math.floor(Math.abs(A[0] * 97 + A[2] * 53) * 10) + 1), mat = f.mural ? M.estuco : r.de([M.calamina, M.calamina, M.calamina, M.tinglado, M.estuco, M.estuco, M.descascarado, M.estucoroto]);
   let col = colorCasa(r); if (f.mural) col = col.map((c, i) => c * .25 + [.72, .66, .55][i] * .75); if (mat === M.descascarado || mat === M.estucoroto) col = col.map(c => lerp(c, .8, .45)); const col2 = r.si(.35) ? colorCasa(r) : col, marco = r.si(.75) ? BL : r.de(PUERTA);
   const baja = r.si(.4) && !f.mural ? r.de([M.estuco, M.ladrillo, M.descascarado]) : mat, cb = baja === M.ladrillo ? B1 : col2, mid = y0 + hp;
   const caja = (x, y, d, hx, hy, hz, capa, c, o) => G.caja(P(x, y, d), E, UP, n, hx, hy, hz, capa, c, o);
@@ -20,7 +20,9 @@ export function casa(G, r, f) {
   G.q(P(0, y0 + zh, 0), P(w, y0 + zh, 0), P(w, mid, 0), P(0, mid, 0), baja, cb, { ao: [.75, .75, 1, 1], du: r() * 3 }); G.q(P(0, mid, 0), P(w, mid, 0), P(w, H, 0), P(0, H, 0), mat, col, { ao: [1, 1, .8, .8], du: r() * 3 });
   // costados y espalda
   for (const x of [0, w]) { const yh = ymin - (f.hondo || 1), a = x ? P(w, yh, 0) : P(0, yh, -prof), b = x ? P(w, yh, -prof) : P(0, yh, 0); const t = q => [q[0], H, q[2]]; G.q(a, b, t(b), t(a), r.si(.5) ? M.calamina : mat, col.map(c => c * .85), { ao: [.5, .5, .95, .95] }); }
-  G.q(P(w, ymin - 6, -prof), P(0, ymin - 6, -prof), P(0, H, -prof), P(w, H, -prof), M.oxido, B1);
+  G.q(P(w, ymin - 6, -prof), P(0, ymin - 6, -prof), P(0, H, -prof), P(w, H, -prof), re.de([M.oxido, M.calamina, mat, M.tinglado]), re.si(.4) ? B1 : col.map(c => c * .9), { ao: [.5, .5, 1, 1] });
+  // la espalda también se ve desde arriba: ventanas chicas, bajadas de agua y remiendos
+  { const m = Math.max(1, Math.floor(w / 2.4)), Q = (x, y, d) => P(w - x, y, -prof - d), van = (x, y, vw, vh) => { G.q(Q(x - vw - .07, y - .07, .02), Q(x + vw + .07, y - .07, .02), Q(x + vw + .07, y + vh + .07, .02), Q(x - vw - .07, y + vh + .07, .02), M.pintura, marco); G.q(Q(x - vw, y, .04), Q(x + vw, y, .04), Q(x + vw, y + vh, .04), Q(x - vw, y + vh, .04), M.vidrio, B1); G.q(Q(x - .03, y, .05), Q(x + .03, y, .05), Q(x + .03, y + vh, .05), Q(x - .03, y + vh, .05), M.pintura, marco); }; for (let p = 0; p < f.pisos; p++) for (let i = 0; i < m; i++) if (re.si(.7)) van(w * (i + .5) / m, y0 + p * hp + .95, re.en(.35, .5), re.en(.8, 1.15)); if (re.si(.6)) G.tubo(Q(.25, ymin - 2, .07), Q(.25, H, .07), .045, M.pintura, GR, 5); if (re.si(.5)) { const x = re.en(1, w - 1), y = re.en(ymin, mid); G.q(Q(x - .7, y, .015), Q(x + .7, y, .015), Q(x + .7, y + 1.1, .015), Q(x - .7, y + 1.1, .015), M.zinc, B1); } }
   // cornisa y techo
   const tipo = r(); caja(w / 2, H - .06, .13, w / 2 + .02, .09, .16, M.pintura, marco); if (r.si(.5)) caja(w / 2, mid, .05, w / 2, .06, .07, M.pintura, marco);
   const techo = r.si(.5) ? M.zinc : M.oxido;

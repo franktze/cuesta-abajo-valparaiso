@@ -92,7 +92,7 @@ const AudioSys = (() => {
     boost() { if (!ok()) return; const t = ac.currentTime; tone(t, 'sawtooth', 220, 880, 0.12, 0.25); },
     land(h) { if (!ok() || !rate('land')) return; const t = ac.currentTime; tone(t, 'sine', 120, 45, 0.35 * h, 0.22); noiseHit(t, 500, 0.8, 0.3 * h, 0.15); },
     clack() { if (!ok() || !rate('clack')) return; noiseHit(ac.currentTime, 1500, 2, 0.12, 0.035); },
-    crash() { if (!ok()) return; const t = ac.currentTime; noiseHit(t, 400, 0.6, 0.7, 0.5); tone(t, 'square', 90, 40, 0.25, 0.3); for (let i = 0; i < 6; i++) noiseHit(t + 0.08 + i * 0.06 + Math.random() * 0.03, 2500 + Math.random() * 2500, 6, 0.18, 0.05); },
+    crash() { if (!ok()) return; const t = ac.currentTime; noiseHit(t, 320, 0.6, 0.5, 0.35); tone(t, "sine", 150, 60, 0.22, 0.3); for (let i = 0; i < 6; i++) noiseHit(t + 0.08 + i * 0.06 + Math.random() * 0.03, 2500 + Math.random() * 2500, 6, 0.18, 0.05); },
     nut() { if (!ok() || !rate('nut')) return; const t = ac.currentTime; tone(t, 'square', 1320, 0, 0.07, 0.07); tone(t + 0.06, 'square', 1760, 0, 0.07, 0.1); },
     trick() { if (!ok() || !rate('trick')) return; const t = ac.currentTime; noiseHit(t, 2000, 0.7, 0.25, 0.3, 'bandpass'); },
     cheer() { if (!ok() || !rate('cheer')) return; const t = ac.currentTime; for (let i = 0; i < 5; i++) noiseHit(t + i * 0.05, 700 + Math.random() * 900, 1.2, 0.25, 0.6); },

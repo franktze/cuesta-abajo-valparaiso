@@ -1,5 +1,6 @@
 // Muñeco de prueba: cuando alguien se cae, el cuerpo pasa a ser un conjunto de puntos unidos que rueda y resbala.
-// Ningún punto puede quedar bajo el suelo ni dentro de un auto, así que el cuerpo siempre termina tendido encima.
+// Ningún punto puede quedar bajo el suelo ni dentro de un auto. Es una caída de dibujo animado: el muñeco resbala
+// sentado o de espaldas, siempre derecho y relajado, y termina sentado mirando la calle antes de volver a subirse.
 import * as THREE from 'three';
 import { clamp } from './base.js';
 const N = ['thigh_l', 'thigh_r', 'upperarm_l', 'upperarm_r', 'head', 'coro', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'];
@@ -15,9 +16,23 @@ export class Muneco {
     gp.updateWorldMatrix(true, false); this.p = this.ix.map((i, k) => (k === 5 ? new V3(0, .1, .02).applyQuaternion(per.w[this.ix[4]]).add(per.p[this.ix[4]]) : per.p[i].clone()).applyMatrix4(gp.matrixWorld)); this.r = RAD.map((r, k) => r + (k > 11 ? bota : 0));
     this.fijo = FIJO.map(([i, k]) => [i, k, rep[i].distanceTo(rep[k])]); this.rango = RANGO.map(([i, k, mi, ma]) => { const l = rep[i].distanceTo(rep[k]); return [i, k, l * mi, l * ma]; }); this.q0 = marco(rep[0], rep[1], rep[2], rep[3], new THREE.Quaternion()).invert(); this.q = new THREE.Quaternion(); this.res = 0; this.quieto = 0;
     // sale con la velocidad que traía: más rápido, más lejos y más vueltas
-    const h = R.rum(cor.s), F = new V3(Math.sin(h), 0, -Math.cos(h)), L = new V3(Math.cos(h), 0, Math.sin(h)), [vs, vu] = cor.vC || [cor.vs, cor.vu], v = Math.hypot(vs, vu), seco = cor.mC === 'choque' || cor.mC === 'muro', k = seco ? .5 : .82, gi = clamp(v * (seco ? .34 : .2), .4, 4.6), la = (cor.lado || 1) * clamp(v * .12, .3, 1.5), py = (this.p[0].y + this.p[1].y) / 2;
-    const vel = Math.min(11, Math.abs(vs)) * Math.sign(vs) * k, sube = seco ? clamp(v * .13, .3, 1.9) : clamp(v * .06, .2, 1); this.v = this.p.map(p => new V3().addScaledVector(F, vel + (p.y - py) * gi).addScaledVector(L, vu * k + (p.y - py) * la).add(a.set(0, sube - R.pend(cor.s) * vel, 0)));
+    const h = R.rum(cor.s), F = new V3(Math.sin(h), 0, -Math.cos(h)), L = new V3(Math.cos(h), 0, Math.sin(h)), [vs, vu] = cor.vC || [cor.vs, cor.vu], v = Math.hypot(vs, vu), seco = cor.mC === 'choque' || cor.mC === 'muro', k = seco ? .5 : .82, gi = clamp(-v * .1, -1, -.2), la = (cor.lado || 1) * .2, py = (this.p[0].y + this.p[1].y) / 2;
+    this.T = 0; this.rap = v > 6.5; this.dur = cor.tC0 || 2; this.yaw = h; this.gira = (cor.lado || 1) * clamp(v * .05, .15, .6); this.metas(); const vel = Math.min(8, Math.abs(vs)) * Math.sign(vs) * k, sube = clamp(v * .06, .3, .8); this.v = this.p.map(p => new V3().addScaledVector(F, vel + (p.y - py) * gi).addScaledVector(L, vu * k + (p.y - py) * la).add(a.set(0, sube - R.pend(cor.s) * vel, 0)));
     this.p.forEach((p, i) => { this.v[i].x += Math.sin(i * 7.1) * .25; this.v[i].z += Math.cos(i * 5.3) * .25; }); this.s = cor.s; this.antes = this.p.map(p => p.clone());
+  }
+  // dos posturas de descanso, medidas con el cuerpo de esta persona: [adelante, arriba, hacia su izquierda] desde la cadera
+  metas() {
+    const r = this.rep, l = (i, k) => r[i].distanceTo(r[k]), an = Math.abs(r[0].x - r[1].x) / 2, ho = Math.abs(r[2].x - r[3].x) / 2, mu = l(0, 10), pi = l(10, 12), br = l(2, 6), an2 = l(6, 8), to = (r[2].y + r[3].y - r[0].y - r[1].y) / 2, ca = r[4].y - (r[2].y + r[3].y) / 2, co = l(4, 5);
+    const arma = ({ esp, cad, muslo, cana, abre, brazo, ante, cab }) => { const M = [], u = (a, L) => [Math.cos(a) * L, Math.sin(a) * L], T = u(esp, to), C = u(cab, ca), D = u(cab, co); for (const [s, h, k, p, m, c, t] of [[1, 0, 10, 12, 2, 6, 8], [-1, 1, 11, 13, 3, 7, 9]]) { const a = u(muslo + (s > 0 ? .16 : 0), mu), b = u(cana - (s > 0 ? .2 : 0), pi); M[h] = [0, cad, s * an]; M[k] = [a[0], cad + a[1], s * (an + abre * .6)]; M[p] = [a[0] + b[0], cad + a[1] + b[1], s * (an + abre)]; M[m] = [T[0], cad + T[1], s * ho]; M[c] = [T[0] + brazo[0] * br, cad + T[1] + brazo[1] * br, s * (ho + brazo[2] * br)]; M[t] = [M[c][0] + ante[0] * an2, M[c][1] + ante[1] * an2, M[c][2] + s * ante[2] * an2]; } M[4] = [T[0] + C[0], cad + T[1] + C[1], 0]; M[5] = [M[4][0] + D[0], M[4][1] + D[1], 0]; return M; };
+    this.sienta = arma({ esp: 1.9, cad: .13, muslo: .34, cana: -.42, abre: .1, brazo: [-.42, -.86, .28], ante: [-.1, -.97, .2], cab: 1.55 });
+    this.tiende = arma({ esp: 2.86, cad: .13, muslo: .42, cana: -.34, abre: .1, brazo: [.45, -.12, .88], ante: [.82, -.1, .5], cab: 2.3 });
+  }
+  // lleva el cuerpo de a poco a la postura de descanso, sin perder el impulso del resbalón
+  _calma(dt) {
+    this.T += dt; const P = this.p, v = this.v, k = 1 - Math.exp(-dt * (3 + 15 * Math.min(1, this.T / .4))), fin = Math.min(1, Math.max(0, (this.T - this.dur * .5) / .45)), s = this.rap ? fin * fin * (3 - 2 * fin) : 1; this.yaw += this.gira * dt * Math.exp(-this.T * 1.6); const pe = Math.atan(this.R.pend(this.s)) * Math.cos(this.yaw - this.R.rum(this.s)), c = Math.cos(pe), n = Math.sin(pe), fx = Math.sin(this.yaw), fz = -Math.cos(this.yaw), cx = (P[0].x + P[1].x) / 2, cy = (P[0].y + P[1].y) / 2, cz = (P[0].z + P[1].z) / 2, h = .13;
+    const cm = a.set(0, 0, 0); v.forEach(w => cm.addScaledVector(w, 1 / v.length)); const Q = this.Q || (this.Q = P.map(() => new V3())), me = b.set(0, 0, 0);
+    for (let i = 0; i < P.length; i++) { const A = this.tiende[i], B = this.sienta[i], x = A[0] + (B[0] - A[0]) * s, y = A[1] + (B[1] - A[1]) * s - h, l = A[2] + (B[2] - A[2]) * s, f = x * c + y * n, u = y * c - x * n; Q[i].set(cx + fx * f + fz * l, cy + u, cz + fz * f - fx * l).sub(P[i]).multiplyScalar(k); me.addScaledVector(Q[i], 1 / P.length); }
+    for (let i = 0; i < P.length; i++) { P[i].add(Q[i]).sub(me); v[i].lerp(cm, 1 - Math.exp(-dt * 14)); } // sin el promedio no gana ni pierde altura
   }
   // lugar de la calle: s, u y los ejes, tomados desde la cadera
   _calle() { const R = this.R, x = (this.p[0].x + this.p[1].x) / 2, z = (this.p[0].z + this.p[1].z) / 2; this.s = R.cerca(x, z, this.s)[0]; this.o = R.pt(this.s, 0, 0, this.o || []); const h = R.rum(this.s); this.sn = Math.sin(h); this.cn = Math.cos(h); this.cajas = (this.cor.todos || []).filter(k => Math.abs(k.s - this.s) < k.l + 2.6 && !k.o.vuela && (k.o.t !== 'vecina' || k.o.sen) && k.o.t !== 'perro'); this.bocas = (R.bocas || []).filter(k => k.entra && Math.abs(k.s - this.s) < 3); }
@@ -31,7 +46,7 @@ export class Muneco {
   }
   paso(dt) { const n = Math.max(1, Math.ceil(dt / .0085)); for (let i = 0; i < n; i++) this._p(dt / n); }
   _p(dt) {
-    if (dt <= 0) return; const P = this.p, A = this.antes, v = this.v; this._calle(); this.toca = []; P.forEach((p, i) => { A[i].copy(p); v[i].y -= G * dt; p.addScaledVector(v[i], dt); });
+    if (dt <= 0) return; const P = this.p, A = this.antes, v = this.v; this._calle(); this.toca = []; P.forEach((p, i) => { A[i].copy(p); v[i].y -= G * dt; p.addScaledVector(v[i], dt); }); this._calma(dt);
     const une = (i, k, l, f = .5) => { a.copy(P[k]).sub(P[i]); const e = a.length() || 1e-4; a.multiplyScalar((e - l) / e); P[i].addScaledVector(a, f); P[k].addScaledVector(a, f - 1); };
     for (let v_ = 0; v_ < 9; v_++) {
       for (const [i, k, l] of this.fijo) une(i, k, l); for (const [i, k, mi, ma] of this.rango) { const e = P[i].distanceTo(P[k]); if (e < mi) une(i, k, mi); else if (e > ma) une(i, k, ma); } for (const [i, k, mi] of SEPARA) if (P[i].distanceTo(P[k]) < mi) une(i, k, mi);

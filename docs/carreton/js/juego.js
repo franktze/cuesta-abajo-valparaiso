@@ -68,7 +68,7 @@ class Visual {
     else { if (b.tabla) b.tabla.position.y = .085; this.poner(dt, v); } if (b.freno) b.freno.position.y = .14 + (c.frenando ? -.03 : .03);
   }
   // al caer, el cuerpo queda suelto en la calle y el vehículo sigue solo
-  suelta() { const c = this.c, v = Math.hypot(...(c.vC || [0, 0])); this.raiz.updateMatrixWorld(true); this.mu = new Muneco(R, this.p, this.gp, c, this.tipo === 'rollers' ? .06 : 0); esc.add(this.gp); this.ld = c.lado || 1; this.gir = 0; this.girV = this.ld * clamp(v * .32, .4, 4.2); this.vuelca = v > 6 ? Math.PI * this.ld : 0; }
+  suelta() { const c = this.c, v = Math.hypot(...(c.vC || [0, 0])); this.raiz.updateMatrixWorld(true); this.mu = new Muneco(R, this.p, this.gp, c, this.tipo === 'rollers' ? .06 : 0); esc.add(this.gp); this.ld = c.lado || 1; this.gir = 0; this.girV = this.ld * clamp(v * .16, .3, 1.8); this.vuelca = v > 9 ? Math.PI * this.ld : 0; }
   sube() { this.mu = null; this.raiz.add(this.gp); this.gp.position.set(0, 0, 0); this.gp.rotation.set(0, Math.PI, 0); this.pit = undefined; this.ai = 0; this.ld = 0; if (this.v.tabla) this.v.tabla.rotation.set(0, 0, 0); }
   poner(dt, v) {
     const c = this.c, p = this.p, t = this.tipo, b = this.v, dl = this.dl = amort(this.dl || 0, c.dir || 0, 8, dt), J_ = p.j; const am = (n, x, k) => this[n] = amort(this[n] || 0, x, k, dt); this.cl = amort(this.cl || 0, t === 'carreton' ? dl * .5 + (c.derr || 0) * dl * .4 : clamp(c.incl || 0, -.7, .7) * -.45 + (c.derr || 0) * dl * .3, t === 'carreton' ? 6 : 3.2, dt);
@@ -159,7 +159,7 @@ function efectos(dt, corre, mS) {
 const vibra = p => { if (tactil && guarda.vib && !J.atrae && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { } };
 function eventos() {
   for (const c of corr) { for (const [t, x] of c.ev) { if (!c.info.yo) continue; const J_ = J.atrae; if (t === 'salto' && !J_) audio.sfx.jump(); if (t === 'aterriza') { if (!J_) audio.sfx.land(clamp(x / 7, .3, 1.4)); golpe(clamp(x / 13, 0, .6)); if (x > 3) vibra(Math.min(60, x * 7) | 0); for (let k = 0; k < 9; k++) part.echa(0, vis[0].raiz.position.x + (Math.random() - .5), c.y + .05, vis[0].raiz.position.z + (Math.random() - .5), (Math.random() - .5) * 2.5, .5, (Math.random() - .5) * 2.5, .18, .9, [.4, .37, .33], .3, { cr: 4, fr: 2 }); } if (J_) continue;
-      if (t === 'golpe' || t === 'roce') { audio.sfx.roza(); vibra(35); golpe(t === 'roce' ? clamp(x[0] / 9, .15, .55) : .55); } if (t === 'caida') { audio.sfx.crash(); golpe(1); vibra([90, 40, 60]); J.esc = .25; J.tEsc = .16; ui.aviso(CAIDAS[Math.floor(Math.random() * CAIDAS.length)], 1); gritando.push({ s: c.s, f: 1, t: 1 }); } if (t === 'truco') { ui.truco(...x); audio.sfx.trick(); if (x[1] > 150) { audio.sfx.roar(clamp(x[1] / 900, .35, 1)); gritando.push({ s: c.s + 6, f: 3, t: 1.6 }); } } if (t === 'volver') ui.negro(); } c.ev.length = 0; }
+      if (t === 'golpe' || t === 'roce') { audio.sfx.roza(); vibra(35); golpe(t === 'roce' ? clamp(x[0] / 9, .15, .55) : .55); } if (t === 'caida') { audio.sfx.crash(); golpe(.5); vibra(60); J.esc = .45; J.tEsc = .12; ui.aviso(CAIDAS[Math.floor(Math.random() * CAIDAS.length)], 1); gritando.push({ s: c.s, f: 1, t: 1 }); } if (t === 'truco') { ui.truco(...x); audio.sfx.trick(); if (x[1] > 150) { audio.sfx.roar(clamp(x[1] / 900, .35, 1)); gritando.push({ s: c.s + 6, f: 3, t: 1.6 }); } } if (t === 'volver') ui.negro(); } c.ev.length = 0; }
 }
 function paso(dt) {
   const corre = J.estado === 'carrera'; if (J.tEsc > 0) { J.tEsc -= dt; if (J.tEsc <= 0) J.esc = 1; } const d = dt * J.esc;
