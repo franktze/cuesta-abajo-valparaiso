@@ -1,0 +1,6 @@
+// Deja la app fija en horizontal (los dos lados) y a pantalla completa. Se puede correr más de una vez.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+const cambia = (f, fn) => { if (!existsSync(f)) return; const a = readFileSync(f, 'utf8'), b = fn(a); if (a !== b) { writeFileSync(f, b); console.log('listo:', f); } };
+cambia('android/app/src/main/AndroidManifest.xml', s => s.includes('screenOrientation') ? s : s.replace('<activity', '<activity\n            android:screenOrientation="sensorLandscape"'));
+cambia('android/app/src/main/res/values/styles.xml', s => s.includes('windowFullscreen') ? s : s.replace(/(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)/, '$1\n        <item name="android:windowFullscreen">true</item>').replace(/(<style name="AppTheme\.NoActionBar"[^>]*>)/, '$1\n        <item name="android:windowFullscreen">true</item>'));
+cambia('ios/App/App/Info.plist', s => s.replace(/\s*<string>UIInterfaceOrientationPortrait(UpsideDown)?<\/string>/g, '').replace(/<\/dict>\s*<\/plist>\s*$/, m => s.includes('UIStatusBarHidden') ? m : '\t<key>UIStatusBarHidden</key>\n\t<true/>\n\t<key>UIRequiresFullScreen</key>\n\t<true/>\n\t<key>NSMotionUsageDescription</key>\n\t<string>Para doblar inclinando el teléfono.</string>\n' + m));

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Cerro Abajo en Carretón",
+  "short_name": "Cerro Abajo",
+  "description": "Descenso urbano en 3D por los cerros de Valparaíso, en carretón, bici, rollers o patineta.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#16120f",
+  "theme_color": "#16120f",
+  "lang": "es-CL",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
