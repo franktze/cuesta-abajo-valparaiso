@@ -4,8 +4,8 @@ import { clamp } from './base.js';
 import { ANGOSTO } from './ruta.js';
 const MEDIO = .2, CAE = [.15, .12, .095, .075, .055], NO = new Set(['cruce', 'callejon', 'codo', 'malla', 'muro', 'peralte', 'meta']);
 export function vistas(R) {
-  const zS = R.Z[R.N - 1] - 75, L = [];
-  const costa = (x, z, sx, sz) => { let d = 0; while (d < 2000 && z + sz * d > zS - (x + sx * d) ** 2 / 1000) d += 10; return d; };
+  const zS = R.zS, L = [];
+  const costa = (x, z, sx, sz) => { let d = 0; while (d < 2000 && z + sz * d > zS - (x + sx * d - R.xE) ** 2 / 1100) d += 10; return d; };
   // un punto de vista sirve si la propia ruta, que sigue bajando adelante, no lo tapa
   const ojo = s => {
     const q = R.sec(s), h = R.rum(Math.min(s + 9, R.L)), a = clamp(h * (q.lado ? .55 : .8), -.85, .85); if (NO.has(q.t) || Math.abs(h) > 1.05) return null;
