@@ -88,3 +88,5 @@ body[data-p=pausa] #hud{visibility:hidden}
 .tactil #esq button{min-height:46px;min-width:64px}
 @media (max-height:520px){.tactil #pausa{gap:8px}.tactil #pausa .gr{font-size:24px;padding:6px 0}}
 @media (pointer:coarse) and (orientation:portrait){#gira{display:grid;place-items:center;text-align:center;position:fixed;inset:0;padding:32px;background:var(--hollin);z-index:9}#gira b{font:400 34px/1.1 Anton,Impact,sans-serif}#gira p{color:#cdbfa6;max-width:30ch;margin:10px auto 0}#gira i{display:block;width:52px;height:92px;margin:0 auto 26px;border:4px solid var(--mosta);border-radius:10px;animation:gi 2.4s ease-in-out infinite}@keyframes gi{0%,25%{transform:none}60%,100%{transform:rotate(-90deg)}}}
+
+#tbols{margin-bottom:12px}.niv i.pr{background:#5fa8d3}#bcero{margin-top:18px;text-align:left}#bcero.ojo2{color:#ff8d73;border-color:#ff8d73}

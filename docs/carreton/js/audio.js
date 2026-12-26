@@ -125,6 +125,10 @@ const AudioSys = (() => {
     buy() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { noiseHit(t + i * 0.09, 3200, 8, 0.22, 0.06); } tone(t + 0.28, 'triangle', 660, 0, 0.2, 0.25); },
     click() { if (!ok()) return; noiseHit(ac.currentTime, 2400, 4, 0.12, 0.03); },
     cable() { if (!ok()) return; const t = ac.currentTime; tone(t, 'sawtooth', 70, 60, 0.12, 0.35); noiseHit(t, 5000, 1, 0.12, 0.3, 'highpass'); },
+    carton() { if (!ok() || !rate('carton')) return; const t = ac.currentTime; noiseHit(t, 420, .7, .4, .13); noiseHit(t + .05, 1500, .9, .12, .09); },
+    tacho() { if (!ok() || !rate('tacho')) return; const t = ac.currentTime; tone(t, 'triangle', 170, 95, .34, .2); noiseHit(t, 700, 1.1, .3, .12); tone(t + .11, 'triangle', 150, 100, .14, .14); },
+    cajon() { if (!ok() || !rate('cajon')) return; const t = ac.currentTime; tone(t, 'square', 260, 140, .12, .07); noiseHit(t, 1100, 1.4, .3, .08); noiseHit(t + .07, 900, 1.4, .16, .07); },
+    tarro() { if (!ok() || !rate('tarro')) return; const t = ac.currentTime; tone(t, 'triangle', 210, 180, .3, .55); tone(t, 'sine', 517, 505, .12, .7); noiseHit(t, 1300, .8, .3, .1); },
     cone() { if (!ok() || !rate('cone')) return; const t = ac.currentTime; tone(t, 'triangle', 300, 200, 0.18, 0.12); }
   };
 

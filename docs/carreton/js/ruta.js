@@ -112,7 +112,7 @@ export function trazar(seed, difId = 'brava') {
   // busca el punto del eje más cercano a (x,z); z siempre baja, así que alcanza una búsqueda corta
   R.cerca = (x, z, s0 = -1) => { let i; if (s0 < 0) { let a = 0, b = N - 1; while (b - a > 1) { const m = (a + b) >> 1; if (R.Z[m] > z) a = m; else b = m; } i = a; } else i = clamp(Math.round(s0 / DS), 0, N - 1); let bi = i, bd = 1e9; const w = s0 < 0 ? 110 : 60; for (let j = Math.max(0, i - w); j < Math.min(N, i + w); j += 2) { const d = (R.X[j] - x) ** 2 + (R.Z[j] - z) ** 2; if (d < bd) { bd = d; bi = j; } } return [bi * DS, Math.sqrt(bd)]; };
   R.meta = secs.at(-1).a + 58;
-  return poblar(R, r);
+  poblar(R, r); return cachureos(R, D.id);
 }
 // autos, vecinos, perros, conos, tuercas y público de la ruta
 function poblar(R, r) {
@@ -146,5 +146,25 @@ function poblar(R, r) {
   }
   O.sort((a, b) => a.s - b.s); C.sort((a, b) => a.s - b.s); T.sort((a, b) => a.s - b.s);
   return R;
+}
+// cachureos en la calle, por grupos: pilas de cajas, tachos con tapa, conos de trabajos, cajones de la feria. Usa su propio azar para no cambiar la ruta.
+function cachureos(R, dif) {
+  const r = azar(R.seed * 7 + 5), O = R.cosas, N = []; for (const o of O) if (o.t === 'cono' || o.t === 'tarro') { o.suelto = 1; if (o.t === 'tarro') o.dy = 0; }
+  const cada = { suave: [30, 46], brava: [22, 36], extrema: [18, 30] }[dif] || [22, 36];
+  const libre = (s, u, m) => { if (s < 40 || s > R.meta - 14) return false; for (const k of R.rampas) if (s > k.a - 20 && s < k.b + 26) return false; for (const c of R.caidas) if (s > c[0] - 20 && s < c[0] + 26) return false; for (const b of R.bocas || []) if (Math.abs(s - b.s) < 4) return false; for (const o of O) if (!o.suelto && Math.abs(o.s - s) < (o.l || .3) + m + .3 && Math.abs(o.u - u) < (o.w || .3) + m + .2) return false; return true; };
+  const pon = (t, s, u, x = {}) => { const z = x.z || 1, m = .28 * z; if (!libre(s, u, m)) return null; const q = { t, s, u, l: m, w: m, h: ({ cono: .5, caja: .42, tacho: .8, bolsa2: .44, cajon: .3, tarro: .86 }[t] || .1) * z, yaw: r.en(-.5, .5), suelto: 1, ...x }; N.push(q); return q; };
+  const tacho = (s, u) => { const c = r.ent(0, 4), q = pon('tacho', s, u, { c }); if (q && r.si(.85)) pon('tapa', s, u, { c, dy: .775, w: .1, l: .1, tapado: 1 }); };
+  for (let s = 44 + r.en(0, 12); s < R.meta - 16; s += r.en(...cada)) {
+    const q = R.sec(s), hw = R.hw(s), an = hw < 2.6; if (['rampa', 'peralte', 'cruce', 'meta', 'malla', 'codo'].includes(q.t) || Math.abs(R.cur(s)) > .055) continue; const L = r.signo(), b = L * (q.t === 'muro' ? hw * .42 : q.t === 'avenida' && r.si(.55) ? r.en(.5, 3.4) : hw - .42), k = r();
+    if (q.t === 'escalera') { if (r.si(.5)) pon('caja', s, b * .8, { z: r.en(.9, 1.15) }); continue; }
+    if (k < .34) { // cajas de cartón apiladas
+      const z = r.en(.95, 1.2), y = .42 * z; for (let i = 0; i < (an ? 1 : 2); i++) pon('caja', s + r.en(-.05, .05), b - L * i * .6 * z, { z }); if (!an || r.si(.5)) { pon('caja', s + r.en(-.08, .08), b - L * (an ? 0 : .3 * z), { z: z * .92, dy: y }); if (r.si(.4)) pon('caja', s, b - L * (an ? 0 : .3 * z), { z: z * .75, dy: y * 1.92 }); } if (r.si(.5)) pon('caja', s + r.en(1.2, 3), an ? -b * .5 : r.en(-.4, .4) * hw, { z: r.en(.85, 1.1) });
+    } else if (k < .62) { // día de la basura
+      tacho(s, b); if (!an && r.si(.6)) tacho(s + .75, b + L * .05); if (r.si(.7)) pon('bolsa2', s - .65, b - L * .1); if (!an && r.si(.4)) pon('bolsa2', s - .3, b - L * .6); if (r.si(.35)) tacho(s + r.en(4, 7), an ? -b : r.en(-.35, .35) * hw);
+    } else if (k < .8) { const n = an ? 2 : r.ent(3, 5); for (let i = 0; i < n; i++) pon('cono', s + i * 1.7, (q.t === 'muro' ? b : L * (hw - .35)) - L * i * (an ? .3 : .42), { l: .17, w: .17 }); // trabajos en la calle
+    } else if (k < .94) { for (let i = 0; i < (an ? 1 : 2); i++) { pon('cajon', s + i * .1, b - L * i * .66); if (r.si(.7)) pon('cajon', s + i * .1, b - L * i * .66, { dy: .3 }); } if (r.si(.5)) pon('caja', s + .8, b, {}); } // feria
+    else pon('tarro', s, b * .97, {});
+  }
+  O.push(...N); O.sort((a, b) => a.s - b.s); return R;
 }
 export function semillasCopa(seed) { const r = azar(seed ^ 0x5bd1e995); return [0, 1, 2].map(() => r.ent(1, 2e9)); }
