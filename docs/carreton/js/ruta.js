@@ -217,7 +217,10 @@ function poblar(R, r, dif) {
       if (k.techo) premia(k); else for (let t = 9, i = 0; t < k.D - 7; t += 5.5, i++) if (!k.desc.some(d => Math.abs(d - t) < 3)) for (let j = 0; j < 2; j++) T.push({ s: k.s0 + t + j * 1.4, u: Math.sin(i * 1.9) * (k.hw - .75), y: .5 });
       if (!k.techo && r.si(.55)) O.push({ t: 'perro', s: k.s0 + r.en(16, k.D - 12), u: 0, d: r.signo(), v: 1, l: .4, w: .22, h: .5, gato: 1 });
       const m = k.techo ? 0 : { suave: 0, brava: 1, extrema: 1 }[dif]; for (let i = 0; i < m; i++) { const s = k.s0 + lerp(14, k.D - 9, (i + r.en(.25, .75)) / m); O.push({ t: 'tarro', s, u: r.signo() * (k.hw - .34), l: .28, w: .28, h: .95 }); }
-      // los descansos quedan despejados: las jardineras de cemento se sacaron porque obligaban a frenar en seco
+      if (!k.techo) {
+      // jardineras de cemento en los descansos, una por lado: hay que ir haciendo el quite
+      let lj = r.signo(); for (const t of k.desc) { if (dif === 'suave' && r.si(.4)) continue; R.jardin.push({ t: 'jardin', s: k.s0 + t, u: lj * (k.hw - .46), l: .42, w: .42, h: .62 }); for (let j = 0; j < 3; j++) T.push({ s: k.s0 + t - 1.4 + j * 1.4, u: -lj * (k.hw * .45), y: .5 }); lj = -lj; }
+      }
       for (let i = 0; i < 4; i++) T.push({ s: q.fa + 22 + i * 2, u: F * Math.sin(i * .5) * 1.2, y: .45 });
     }
     if (q.cerr) { // autos estacionados en las rectas y la gente donde se ve la curva: por fuera de la herradura
@@ -233,7 +236,10 @@ function poblar(R, r, dif) {
       if (K.vecinas > 1) O.push({ t: 'vecina', s: r.en(libre[0] + 10, libre[1]), u: 6.4, d: -1, v: 1.1, l: .3, w: .32, h: 1.6, p: r.ent(0, 3) });
       O.push({ t: 'vecina', s: r.en(libre[0] + 20, libre[1]), u: -6.4, d: 1, v: 1.2, l: .3, w: .32, h: 1.6, p: r.ent(0, 3) });
     }
-    if (q.t === 'callejon' || q.t === 'tierra') { if (r.si(.8)) O.push({ t: 'perro', s: r.en(libre[0], libre[1]), u: 0, d: 1, v: 1.1, l: .4, w: .22, h: .5, gato: r.si(.6) }); if (r.si(.6)) { const s = r.en(libre[0], libre[1]); O.push({ t: 'tarro', s, u: r.signo() * (R.hw(s) - .32), l: .28, w: .28, h: .95 }); } }
+    if (q.t === 'callejon') { // una patota de gatos por callejón, o ninguno: gatos() en juego.js los hace salir para todos lados
+      if (r.si(.65)) { let s = 0, m = 1e9; for (let x = lerp(libre[0], libre[1], .3); x < libre[1] - 3; x += 1.5) { let c = r.en(0, .15); for (let d = -20; d <= 6; d += 2) c += Math.abs(R.cur(x + d)); if (c < m) { m = c; s = x; } } for (let i = 0; i < 5; i++) O.push({ t: 'perro', gato: 1, gr: 1, i, deco: 1, s: s + Math.cos(i * 1.26 + .4) * .95 + r.en(-.2, .2), u: Math.sin(i * 1.26 + .4) * .75, d: r.signo(), v: 0, l: .4, w: .15, h: .4 }); }
+    }
+    if (q.t === 'tierra') { if (r.si(.8)) O.push({ t: 'perro', s: r.en(libre[0], libre[1]), u: 0, d: 1, v: 1.1, l: .4, w: .22, h: .5, gato: r.si(.6) }); if (r.si(.6)) { const s = r.en(libre[0], libre[1]); O.push({ t: 'tarro', s, u: r.signo() * (R.hw(s) - .32), l: .28, w: .28, h: .95 }); } }
     if (q.t === 'corte') { pub(q.sc - 9, q.sc + 16, -1, 1.2); pub(q.sc - 9, q.sc + 16, 1, 1.2); }
     if (q.t === 'salto') { O.push({ t: 'auto', m: 'auto', s: q.sc + 3.4, u: 0, l: .85, w: 1.95, h: 1.4, col: r(), cruz: 1 }); pub(q.sc - 9, q.sc + 16, -1, 1.2); pub(q.sc - 9, q.sc + 16, 1, 1.2); for (const e of [-1, 1]) O.push({ t: 'cono', s: q.sc - 7, u: e * 1.7, l: .17, w: .17, h: .5 }); }
     if (q.t === 'peralte') pub(q.a + q.gi + 2, q.a + q.gi + q.Lt - 2, Math.sign(q.dh), 1, .7);
