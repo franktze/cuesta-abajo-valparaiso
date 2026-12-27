@@ -130,6 +130,7 @@ const AudioSys = (() => {
       else if (m === 'cuerpo') noiseHit(t, 230, .8, .4 * k, .12);
       else noiseHit(t, 170, .7, .5 * k, .12, 'lowpass');
     },
+    cruje(f) { if (!ok() || !rate('cruje')) return; const t = ac.currentTime; for (let i = 0; i < 5; i++) { const d = i * .085 + Math.random() * .05, h = 210 + Math.random() * 190; tone(t + d, 'sawtooth', h, h * .72, .035 + .05 * f, .06); noiseHit(t + d, 900 + Math.random() * 900, 5, .07 + .08 * f, .035); } },
     junta(f) { if (!ok() || !rate('junta')) return; const t = ac.currentTime; noiseHit(t, 420, 1.6, .15 * f, .03); noiseHit(t + .055, 380, 1.6, .11 * f, .03); },
     roza() { if (!ok() || !rate('roza')) return; noiseHit(ac.currentTime, 900, .8, .3, .22); },
     ave(k) { if (!ok() || !rate('ave' + k)) return; const t = ac.currentTime; if (k) { for (let i = 0; i < 6; i++) noiseHit(t + i * .055, 1500 - i * 60, 1.2, .05, .07); return; } for (let i = 0; i < 3; i++) { tone(t + i * .24, 'triangle', 1500, 1050, .06, .17); tone(t + i * .24, 'sawtooth', 1510, 1040, .018, .17); } },

@@ -15,9 +15,10 @@ export const DS = .5;
 // La escalera es una rama con su propio avance: s = LEJOS * (n + 1) + metros. R.av(s) dice a cuánto equivale en la calle.
 export const TECHO = 1.95, PLAZA_T = 5.6, PIL_T = .1; // techos: medio ancho de cada techo, cuánto se abre la calle donde nace el tablón
 export const LEJOS = 10000, PLAZA = 6.3, PILAR = .46;
-const HORCAS = { suave: { n: 3, hw: 1.95, giro: 1.12, Rh: 11, l: [16, 22] }, brava: { n: 5, hw: 1.8, giro: 1.22, Rh: 9.5, l: [20, 28] }, extrema: { n: 7, hw: 1.65, giro: 1.26, Rh: 9, l: [22, 32] } };
+// fr: cuánto frenan los peldaños (en CERRADAS, las tablas y el zinc): es lo que empareja el atajo con la calle, se mide con pruebas/ventaja.mjs. tablas: cuántas bifurcaciones llevan tablones y techos en vez de escalera
+const HORCAS = { suave: { n: 3, tablas: 1, fr: .05, hw: 1.95, giro: 1.12, Rh: 11, l: [16, 22] }, brava: { n: 5, tablas: 3, fr: .082, hw: 1.8, giro: 1.22, Rh: 9.5, l: [20, 28] }, extrema: { n: 7, tablas: 4, fr: .1, hw: 1.65, giro: 1.26, Rh: 9, l: [22, 32] } };
 // curvas cerradas de cerro: una herradura cada una. giro: cuánto se cruza la calle; Rh: qué tan cerrada; tab: medio ancho del tablón que la evita por los techos; salto: largo del hueco entre techos
-const CERRADAS = { suave: { n: 2, tab: 1.35, guia: 1, salto: 1.8, giro: 1.12, Rh: 10.5, l: [8, 13] }, brava: { n: 4, tab: 1.25, guia: .85, salto: 2.1, giro: 1.24, Rh: 9, l: [9, 15] }, extrema: { n: 5, tab: 1.1, guia: .45, salto: 2.4, giro: 1.3, Rh: 8.3, l: [9, 16] } };
+const CERRADAS = { suave: { n: 2, fr: .038, tab: 1.35, baila: 1.2, guia: 1, salto: 1.8, giro: 1.12, Rh: 10.5, l: [8, 13] }, brava: { n: 4, fr: .062, tab: 1.25, baila: 1.5, guia: .85, salto: 1.8, giro: 1.24, Rh: 9, l: [9, 15] }, extrema: { n: 5, fr: .076, tab: 1.1, baila: 1.6, guia: .45, salto: 1.9, giro: 1.3, Rh: 8.3, l: [9, 16] } };
 // medio ancho, vereda, piso y pendiente de cada tipo de tramo
 const T = {
   rampa: { hw: 3.4, sw: 1.6, p: M.tabla, g: .3 }, cruce: { hw: 4.6, sw: 0, p: M.asfalto, g: .035 }, calle: { hw: 4.2, sw: 1.4, p: M.hormigon, g: .17 }, avenida: { hw: 6, sw: 2.2, p: M.asfalto, g: .13 }, bajada: { hw: 4, sw: 1.3, p: M.hormigon, g: .3 },
@@ -25,13 +26,14 @@ const T = {
   peralte: { hw: 3, sw: 0, p: M.tabla, g: .1 }, muro: { hw: 3.6, sw: 0, p: M.hormigon, g: .16 }, malla: { hw: 1.7, sw: 0, p: M.zinc, g: .32 }, corte: { hw: 3.9, sw: 1.2, p: M.hormigon, g: .19 }, salto: { hw: 4, sw: 1.3, p: M.adoquin, g: .16 },
   mirador: { hw: 4, sw: 1.4, p: M.adoquin, g: .12 }, bifurca: { hw: 4.2, sw: 1.3, p: M.adoquin, g: .15 }, curva: { hw: 4, sw: 1.7, p: M.adoquin, g: .135 }, meta: { hw: 6, sw: 3, p: M.adoquin, g: .03 } };
 // el atajo precario de una curva cerrada: tablón de subida, techos de zinc en escalera, un tablón suelto entre dos y saltos hasta caer en la calle
+export const comba = (p, t) => (p.a ? .17 : .1) * Math.sin(clamp((t - p.a) / (p.b - p.a), 0, 1) * Math.PI); // las tablas viejas están vencidas al medio
 function tejados(k, yA, yB, xa, za, r) {
   const n = k.N, D = k.D, sube = 1.5, a0 = 7.5, fin = D - 5.5, cae = yA + sube - yB, m = D > 58 || cae > 13 ? 4 : 3, P = k.partes = [{ t: 'tablon', a: 0, b: a0, w: k.hw }]; // m techos: tras el primero hay un tablón; tras los demás, un salto, con el alero plano para salir volando
-  const AL = .9, gt = 4, gs = k.gs, lt = (fin - a0 - gt - gs * (m - 2)) / m, sal = clamp(cae * .3 / (m - 1), .9, 1.8), pend = (cae - sal * (m - 1) - gt * .28) / (lt * m - AL * (m - 1)); let t = a0;
+  const AL = .9, gt = 6.5, gs = k.gs, lt = (fin - a0 - gt - gs * (m - 2)) / m, sal = clamp(cae * .3 / (m - 1), .9, 1.8), pend = (cae - sal * (m - 1) - gt * .28) / (lt * m - AL * (m - 1)); let t = a0;
   for (let i = 0; i < m; i++) { P.push({ t: 'techo', a: t, b: t + lt, w: TECHO, alero: i > 0 }); t += lt; if (i === m - 1) break; const g = i ? gs : gt; P.push({ t: i ? 'salto' : 'tablon', a: t, b: t + g, w: i ? TECHO : k.hw - .08 }); t += g; } P.push({ t: 'patio', a: fin, b: D, w: k.hw + .1 });
   let y = yA, ip = 0; for (let i = 0; i < n; i++) { const t = Math.min(D, i * DS); while (ip < P.length - 1 && t >= P[ip].b) { ip++; if (P[ip].t === 'salto' || P[ip].t === 'patio') y -= sal; } const p = P[ip]; k.X[i] = xa + Math.sin(k.h) * i * DS; k.Z[i] = za - Math.cos(k.h) * i * DS; k.Y[i] = y; k.W[i] = p.w; const g = p.t === 'techo' ? p.alero && t > p.b - AL ? 0 : pend : p.t === 'tablon' ? (ip ? .28 : -sube / a0) : 0; k.G[i] = g; y -= g * DS; }
   // la cuenta por muestras deja un resto: se reparte parejo para que el patio quede justo a la altura de la calle
-  const res = yB - k.Y[n - 1]; for (let i = 0; i < n; i++) k.Y[i] += res * clamp((i * DS - a0) / (fin - a0), 0, 1); k.p = pend; k.desc = []; k.salto = sal;
+  const res = yB - k.Y[n - 1]; for (let i = 0; i < n; i++) k.Y[i] += res * clamp((i * DS - a0) / (fin - a0), 0, 1); for (const p of P) if (p.t === 'tablon') { p.o = { d: 0, v: 0, a: 0, w: 0 }; for (let i = Math.ceil(p.a / DS); i * DS < p.b; i++) k.Y[i] -= comba(p, i * DS); } k.p = pend; k.desc = []; k.salto = sal;
 }
 export function trazar(seed, difId = 'brava') {
   const r = azar(seed), D = DIFS.find(d => d.id === difId) || DIFS[1];
@@ -123,10 +125,11 @@ export function trazar(seed, difId = 'brava') {
   let x = 0, z = 0; for (let i = 0; i < N; i++) { R.X[i] = x; R.Z[i] = z; const hm = R.H[i] + R.K[i] * DS / 2; x += Math.sin(hm) * DS; z -= Math.cos(hm) * DS; }
   R.xE = R.X[N - 1]; R.zE = R.Z[N - 1]; R.zS = R.zE - 4; // fin de la ruta y línea de la costa
   // las ramas: una escalera recta entre los dos extremos de la vuelta
+  { const H = secs.filter(q => q.hor), m = HZ.tablas; H.forEach((q, i) => q.tabla = Math.floor((i + 1) * m / H.length) > Math.floor(i * m / H.length)); }
   R.ramas = []; R.G = G; const enMain = (X, s) => { const f = clamp(s / DS, 0, N - 1.001), i = f | 0; return X[i] + (X[i + 1] - X[i]) * (f - i); };
   for (const q of secs) if (q.hor || q.cerr) {
-    const te = !!q.cerr, pil = te ? PIL_T : PILAR, E = -q.g_, hwE = te ? CC.tab : HZ.hw, uE = (te ? PLAZA_T : PLAZA) - pil - hwE, e0 = uE - hwE - pil, ia = Math.round(q.fa / DS), ib = Math.round(q.fb / DS), h0 = R.H[ia], c0 = Math.cos(h0), n0 = Math.sin(h0), u = E * uE, xa = R.X[ia] + c0 * u, za = R.Z[ia] + n0 * u, xb = R.X[ib] + c0 * u, zb = R.Z[ib] + n0 * u, D_ = Math.hypot(xb - xa, zb - za), hB = Math.atan2(xb - xa, -(zb - za)), n = Math.ceil(D_ / DS) + 1, B = () => new Float32Array(n), base = s => { let y = enMain(R.Y, s); for (const c of R.caidas) if (s >= c[0]) y -= c[1]; return y; };
-    const k = { E, u, uE, ud: e0 + pil / 2, techo: te, gs: CC.salto, e0, hw: hwE, a: q.fa, b: q.fb, D: D_, s0: LEJOS * (R.ramas.length + 1), N: n, h: hB, H: B().fill(hB), K: B(), X: B(), Z: B(), Y: B(), W: B().fill(hwE), V: B(), P: B(), O: B(), G: B(), q };
+    const te = !!q.cerr || q.tabla, pil = te ? PIL_T : PILAR, E = -q.g_, hwE = te ? CC.tab : HZ.hw, uE = (q.cerr ? PLAZA_T : PLAZA) - pil - hwE, e0 = uE - hwE - pil, ia = Math.round(q.fa / DS), ib = Math.round(q.fb / DS), h0 = R.H[ia], c0 = Math.cos(h0), n0 = Math.sin(h0), u = E * uE, xa = R.X[ia] + c0 * u, za = R.Z[ia] + n0 * u, xb = R.X[ib] + c0 * u, zb = R.Z[ib] + n0 * u, D_ = Math.hypot(xb - xa, zb - za), hB = Math.atan2(xb - xa, -(zb - za)), n = Math.ceil(D_ / DS) + 1, B = () => new Float32Array(n), base = s => { let y = enMain(R.Y, s); for (const c of R.caidas) if (s >= c[0]) y -= c[1]; return y; };
+    const k = { E, u, uE, ud: e0 + pil / 2, techo: te, fr: te ? CC.fr : HZ.fr, gs: CC.salto, e0, hw: hwE, a: q.fa, b: q.fb, D: D_, s0: LEJOS * (R.ramas.length + 1), N: n, h: hB, H: B().fill(hB), K: B(), X: B(), Z: B(), Y: B(), W: B().fill(hwE), V: B(), P: B(), O: B(), G: B(), q };
     if (te) tejados(k, base(q.fa), base(q.fb), xa, za, rc); else {
     // tiradas de peldaños con descansos: al llegar a cada descanso y al volver a caer es donde se complica
     const plano = new Uint8Array(n); { let t = 4; const fin = D_ - 5.5; for (let i = 0; i < n; i++) plano[i] = 1; while (t < fin - 3) { const l = Math.min(rh.en(9, 14), fin - t); for (let i = Math.ceil(t / DS); i * DS < t + l; i++) plano[i] = 0; t += l + rh.en(2.6, 3.6); } }
@@ -177,7 +180,7 @@ export function trazar(seed, difId = 'brava') {
   // busca el punto del eje más cercano a (x,z); z siempre baja, así que alcanza una búsqueda corta
   R.cerca = (x, z, s0 = -1) => { if (s0 > LEJOS / 2) { const k = R.rama(s0), dx = x - k.X[0], dz = z - k.Z[0], t = dx * Math.sin(k.h) - dz * Math.cos(k.h), l = Math.abs(dx * Math.cos(k.h) + dz * Math.sin(k.h)); return [t < 0 ? k.a + t : t > k.D ? k.b + t - k.D : k.s0 + t, l]; } let i; if (s0 < 0) { let a = 0, b = N - 1; while (b - a > 1) { const m = (a + b) >> 1; if (R.Z[m] > z) a = m; else b = m; } i = a; } else i = clamp(Math.round(s0 / DS), 0, N - 1); let bi = i, bd = 1e9; const w = s0 < 0 ? 110 : 60; for (let j = Math.max(0, i - w); j < Math.min(N, i + w); j += 2) { const d = (R.X[j] - x) ** 2 + (R.Z[j] - z) ** 2; if (d < bd) { bd = d; bi = j; } } return [bi * DS, Math.sqrt(bd)]; };
   R.parte = s => { const k = R.rama(s); if (!k || !k.techo) return null; const t = s - k.s0; return k.partes.find(p => t < p.b) || k.partes.at(-1); };
-  R.guia = CC.guia; poblar(R, r, D.id); return cachureos(R, D.id);
+  R.guia = CC.guia; R.baila = CC.baila; poblar(R, r, D.id); return cachureos(R, D.id);
 }
 // autos, vecinos, perros, conos, tuercas y público de la ruta
 // cuánta vida tiene la calle: en Suave va despejada; en Extrema hay que ir buscando por dónde pasar
@@ -186,6 +189,7 @@ export const CALLE = {
   brava: { est: 4, bajada: 1, dos: .3, doble: .2, calle: .75, micros: 2, autos: 2, vecina: .8, vecinas: 1, perro: .75, avenida: .8 },
   extrema: { est: 6, bajada: 2, dos: .5, doble: .45, calle: 1, micros: 3, autos: 3, vecina: 1, vecinas: 2, perro: 1, avenida: .95 } };
 function poblar(R, r, dif) {
+  const premia = k => { for (const p of k.partes) if (p.t === 'techo') R.tuercas.push({ s: k.s0 + (p.a + p.b) / 2, u: 0, y: .5 }); };
   const K = CALLE[dif] || CALLE.brava;
   const O = R.cosas = [], T = R.tuercas = [], C = R.publico = [];
   R.trafico = []; R.vallas = []; R.jardin = [];
@@ -210,17 +214,16 @@ function poblar(R, r, dif) {
       pub(med - lh * .3, med + lh * .3, F, 1.1); for (let i = 0; i < 3; i++) O.push({ t: 'cono', s: med - 3 + i * 3, u: F * (R.hw(med) - .4), l: .17, w: .17, h: .5 });
       if (r.si(K.perro)) O.push({ t: 'perro', s: r.en(q.fa + 24, q.fb - 24), u: r.en(-1, 1), d: r.signo(), v: r.en(.9, 1.5), l: .4, w: .22, h: .5, gato: r.si(.4) });
       // la escalera: más corta y con premio, pero angosta y con cosas en los descansos
-      for (let t = 9, i = 0; t < k.D - 7; t += 5.5, i++) if (!k.desc.some(d => Math.abs(d - t) < 3)) for (let j = 0; j < 2; j++) T.push({ s: k.s0 + t + j * 1.4, u: Math.sin(i * 1.9) * (k.hw - .75), y: .5 });
-      if (r.si(.55)) O.push({ t: 'perro', s: k.s0 + r.en(16, k.D - 12), u: 0, d: r.signo(), v: 1, l: .4, w: .22, h: .5, gato: 1 });
-      const m = { suave: 1, brava: 2, extrema: 3 }[dif]; for (let i = 0; i < m; i++) { const s = k.s0 + lerp(14, k.D - 9, (i + r.en(.25, .75)) / m); O.push({ t: 'tarro', s, u: r.signo() * (k.hw - .34), l: .28, w: .28, h: .95 }); }
-      // jardineras de cemento en los descansos, una por lado: hay que ir haciendo el quite
-      let lj = r.signo(); for (const t of k.desc) { if (dif === 'suave' && r.si(.4)) continue; R.jardin.push({ t: 'jardin', s: k.s0 + t, u: lj * (k.hw - .46), l: .42, w: .42, h: .62 }); for (let j = 0; j < 3; j++) T.push({ s: k.s0 + t - 1.4 + j * 1.4, u: -lj * (k.hw * .45), y: .5 }); lj = -lj; }
+      if (k.techo) premia(k); else for (let t = 9, i = 0; t < k.D - 7; t += 5.5, i++) if (!k.desc.some(d => Math.abs(d - t) < 3)) for (let j = 0; j < 2; j++) T.push({ s: k.s0 + t + j * 1.4, u: Math.sin(i * 1.9) * (k.hw - .75), y: .5 });
+      if (!k.techo && r.si(.55)) O.push({ t: 'perro', s: k.s0 + r.en(16, k.D - 12), u: 0, d: r.signo(), v: 1, l: .4, w: .22, h: .5, gato: 1 });
+      const m = k.techo ? 0 : { suave: 0, brava: 1, extrema: 1 }[dif]; for (let i = 0; i < m; i++) { const s = k.s0 + lerp(14, k.D - 9, (i + r.en(.25, .75)) / m); O.push({ t: 'tarro', s, u: r.signo() * (k.hw - .34), l: .28, w: .28, h: .95 }); }
+      // los descansos quedan despejados: las jardineras de cemento se sacaron porque obligaban a frenar en seco
       for (let i = 0; i < 4; i++) T.push({ s: q.fa + 22 + i * 2, u: F * Math.sin(i * .5) * 1.2, y: .45 });
     }
     if (q.cerr) { // autos estacionados en las rectas y la gente donde se ve la curva: por fuera de la herradura
       const L = -q.cerr[0][2]; let n = 0; for (let s = q.a + 12; s < q.b - 10 && n < K.est - 1; s += r.en(6, 13)) if ([-4, 0, 4].every(d => Math.abs(R.cur(s + d)) < .03)) { O.push({ t: 'auto', m: r.de(['auto', 'auto', 'taxi', 'furgon']), s, u: L * (R.hw(s) - .72), l: 2.1, w: .85, h: 1.45, col: r(), gira: r.si(.5) }); n++; }
       for (const [m, l, d] of q.cerr) { for (let s = m - l * .42; s < m + l * .42; s += r.en(.6, 1)) C.push({ s, u: -d * (R.hw(s) + 1.02 + r.en(0, .3)), g: r(), f: r() * 6.28, e: r.en(.96, 1.04) }); for (let i = 0; i < 4; i++) T.push({ s: m - 3 + i * 2, u: d * R.hw(m) * .35, y: .45 }); }
-      { const k = q.rama; for (const p of k.partes) if (p.t === 'techo') for (let i = 0; i < 3; i++) T.push({ s: k.s0 + lerp(p.a, p.b, .3 + i * .2), u: 0, y: .5 }); } // premio para el que se atreve por arriba
+      premia(q.rama); // premio para el que se atreve por arriba
       if (r.si(K.perro * .5)) O.push({ t: 'perro', s: r.en(q.a + 14, q.b - 14), u: r.en(-1, 1), d: r.signo(), v: r.en(.9, 1.5), l: .4, w: .22, h: .5, gato: r.si(.4) });
     }
     if (q.t === 'avenida') {
@@ -268,7 +271,7 @@ function cachureos(R, dif) {
     if (!an && q.t !== 'muro' && r.si(mas)) { const x = s + r.en(4.5, 7), u = -L * r.en(.1, .45) * hw, t = r.de(['caja', 'cono', 'tacho', 'cajon', 'bolsa2']); if (t === 'tacho') tacho(x, u); else { pon(t, x, u, t === 'cono' ? { l: .17, w: .17 } : {}); if (t === 'caja') pon('caja', x, u, { dy: .42, z: .85 }); } }
   }
   // en las escaleras de las bifurcaciones, cajas y bolsas que alguien dejó en un costado
-  for (const k of R.ramas) if (!k.techo) for (let t = 12 + r.en(0, 6); t < k.D - 8; t += r.en(...{ suave: [26, 40], brava: [15, 24], extrema: [10, 16] }[dif])) { const s = k.s0 + t, u = r.signo() * (k.hw - .42); pon(r.de(['caja', 'caja', 'bolsa2', 'cajon']), s, u); }
+  for (const k of R.ramas) if (!k.techo) for (let t = 12 + r.en(0, 6); t < k.D - 8; t += r.en(...{ suave: [40, 60], brava: [28, 40], extrema: [20, 32] }[dif])) { const s = k.s0 + t, u = r.signo() * (k.hw - .42); pon(r.de(['caja', 'caja', 'bolsa2', 'cajon']), s, u); }
   // donde nace el tablón y donde se cae de vuelta a la calle, nada estorba
   const zona = o => R.ramas.some(k => k.techo && o.t !== 'vecina' && Math.abs(o.u - k.u) < k.hw + (o.w || .3) + .5 && (o.s > k.a - 16 && o.s < k.a + 1 || o.s > k.b - 1 && o.s < k.b + 16));
   O.push(...N); R.cosas = O.filter(o => !zona(o)); R.cosas.sort((a, b) => a.s - b.s); return R;
