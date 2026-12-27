@@ -1,0 +1,52 @@
+// El atajo de las curvas cerradas: un tablón que sube desde la vereda, los techos de zinc de las casas de la esquina y los saltos entre uno y otro
+import { lerp, clamp, lin, M, Malla } from './base.js';
+import { colorCasa } from './casas.js';
+import { TECHO, comba } from './ruta.js';
+const UP = [0, 1, 0], B1 = [1, 1, 1], NAR = lin('#e8901c'), BLA = lin('#efe9d8'), OSC = lin('#24221f'), GR = lin('#85827b');
+export function techos(k, { R, G, H, pt, r, matorral, letrero, idx, lamparas, tablas }) {
+  const E = k.E, F = [Math.sin(k.h), 0, -Math.cos(k.h)], X = [Math.cos(k.h), 0, Math.sin(k.h)], g = G(k.a), y = t => R.base(k.s0 + clamp(t, 0, k.D - .001)), P = (t, u, h) => { const p = pt(k.s0 + clamp(t, 0, k.D - .001), u, 0), e = t - clamp(t, 0, k.D - .001); return [p[0] + F[0] * e, h, p[2] + F[2] * e]; };
+  // tablón: tres tablas viejas, disparejas y vencidas al medio, con parches y una punta quebrada. Van en su propia malla porque se hunden y se ladean al pasar
+  const fijo = g, tablon = (p, patas) => {
+    const g = new Malla(1200), { a, b, w } = p, ya = y(a + .02), yb = y(b + (patas ? -.02 : .02)), n = 3, an = 2 * w / n, L = (t, d) => lerp(ya, yb, (t - a) / (b - a)) - comba(p, t) + d, NT = 6;
+    for (let i = 0; i < n; i++) { const u0 = -w + i * an + .02 + r() * .015, u1 = -w + (i + 1) * an - .02 - r() * .015, d = -.004 - r() * .02, a1 = a - r.en(.04, .16), b1 = b + r.en(.04, .2), c = lerp(.7, 1.1, r()), C = [c, c * .97, c * .92], tu = r.en(-.022, .022), q = (t, u, h) => P(t, u, L(t, d + h + tu * Math.sin((t - a) * 1.7) * (u === u0 ? 1 : -1)));
+      for (let j = 0; j < NT; j++) { const s0 = lerp(a1, b1, j / NT), s1 = lerp(a1, b1, (j + 1) / NT); g.q(q(s0, u0, 0), q(s0, u1, 0), q(s1, u1, 0), q(s1, u0, 0), M.tabla, C, { gira: 1 }); g.q(q(s1, u0, -.05), q(s1, u1, -.05), q(s0, u1, -.05), q(s0, u0, -.05), M.tablavieja, B1, { gira: 1, ao: [.6, .6, .6, .6] }); g.q(q(s1, u0, -.05), q(s0, u0, -.05), q(s0, u0, 0), q(s1, u0, 0), i ? M.tablavieja : M.pintura, i ? B1 : NAR); g.q(q(s0, u1, -.05), q(s1, u1, -.05), q(s1, u1, 0), q(s0, u1, 0), i < n - 1 ? M.tablavieja : M.pintura, i < n - 1 ? B1 : NAR);
+        if (!i || i === n - 1) { const l = i ? 1 : -1, x0 = l * w, x1 = l * (w - .07), z = (t, u) => P(t, u, L(t, .008)); l > 0 ? g.q(z(s0, x1), z(s0, x0), z(s1, x0), z(s1, x1), M.pintura, NAR) : g.q(z(s0, x0), z(s0, x1), z(s1, x1), z(s1, x0), M.pintura, NAR); } }
+      g.q(q(a1, u0, -.05), q(a1, u1, -.05), q(a1, u1, 0), q(a1, u0, 0), M.tablavieja, B1); g.q(q(b1, u1, -.05), q(b1, u0, -.05), q(b1, u0, 0), q(b1, u1, 0), M.tablavieja, B1);
+      if (r.si(.6)) { const t = r.en(a + 1, b - 1.2), v = (t, u) => P(t, u, L(t, .012)); g.q(v(t, u0 + .02), v(t, u1 - .02), v(t + .5, u1 - .02), v(t + .5, u0 + .02), r.si(.5) ? M.oxido : M.zinc, B1); } } // parche de lata
+    for (let t = a + .6; t < b - .2; t += 1.45) g.caja(P(t, 0, L(t, -.085)), X, UP, F, w + .06, .03, .05, M.tablavieja, B1);
+    if (patas) for (let t = a + 2; t < b; t += 2.2) { const alt = Math.min(7, L(t, 0) - y(0) + 1.9 + t * .25); for (const l of [-1, 1]) fijo.tubo(P(t, l * (w - .1), L(t, -.2)), P(t, l * (w + .2), L(t, -.2) - alt), .042, M.tablavieja, B1, 6); fijo.tubo(P(t, -w - .05, L(t, -.22)), P(t, w + .05, L(t, -.22)), .035, M.tablavieja, B1, 5); if (alt > 2) fijo.tubo(P(t, -w, L(t, -.35)), P(t, w + .1, L(t, -alt * .7)), .026, M.tablavieja, B1, 5); }
+    tablas.push({ g, o: p.o, c: P((a + b) / 2, 0, L((a + b) / 2, 0)), F });
+  };
+  let casa = 0; for (let i = 0; i < k.partes.length; i++) { const p = k.partes[i], sig = k.partes[i + 1];
+    if (p.t === 'tablon') tablon(p, !i);
+    if (p.t === 'techo') { casa++;
+      const a = p.a, b = p.b, W = TECHO + .16, w = TECHO - .06, y0 = y(a + .3) + R.pend(k.s0 + a + .6) * .3, y1 = y(b - .3) - R.pend(k.s0 + b - .6) * .3, L = t => lerp(y0, y1, (t - a) / (b - a)), c = colorCasa(r), m = r.de([M.calamina, M.calamina, M.tinglado, M.estuco]), f = -9, tono = lerp(.72, .95, r()), Z = [tono, tono * .98, tono * .94];
+      // planchas de zinc, con una que otra oxidada, montadas una sobre otra
+      const n = Math.max(2, Math.round((b - a) / 1.7)); for (let j = 0; j < n; j++) { const t0 = lerp(a - .1, b + .14, j / n), t1 = lerp(a - .1, b + .14, (j + 1) / n) + (j < n - 1 ? .06 : 0), ox = r.si(.22), d = .004 + (n - j) * .0015; for (const l of [-1, 1]) { const u0 = l > 0 ? 0 : -W, u1 = l > 0 ? W : 0; g.q(P(t0, u0, L(t0) + d), P(t0, u1, L(t0) + d), P(t1, u1, L(t1) + d), P(t1, u0, L(t1) + d), ox && l > 0 ? M.oxido : M.zinc, ox ? B1 : Z, { gira: 0 }); } }
+      for (const l of [-1, 1]) { const A = P(a - .1, l * W, L(a - .1)), B = P(b + .14, l * W, L(b + .14)), dn = q => [q[0], q[1] - .13, q[2]]; l > 0 ? g.q(dn(A), dn(B), B, A, M.pintura, NAR) : g.q(dn(B), dn(A), A, B, M.pintura, NAR); g.q(...(l > 0 ? [dn(B), dn(A), P(a, l * w, L(a) - .13), P(b, l * w, L(b) - .13)] : [dn(A), dn(B), P(b, l * w, L(b) - .13), P(a, l * w, L(a) - .13)]), M.tablavieja, B1, { ao: [.6, .6, .5, .5] }); }
+      { const A = P(b + .14, W, L(b + .14)), B = P(b + .14, -W, L(b + .14)), dn = q => [q[0], q[1] - .14, q[2]]; g.q(dn(A), dn(B), B, A, M.pintura, BLA); const C = P(a - .1, W, L(a - .1)), D = P(a - .1, -W, L(a - .1)); g.q(dn(D), dn(C), C, D, M.pintura, NAR); }
+      // la casa de abajo, con sus ventanas
+      const q4 = (A, B, ha, hb, mm, cc, o) => g.q([A[0], A[1] + f, A[2]], [B[0], B[1] + f, B[2]], [B[0], B[1] + hb, B[2]], [A[0], A[1] + ha, A[2]], mm, cc, o), Q = (t, u) => P(t, u, L(t) - .02);
+      q4(Q(a, w), Q(b, w), 0, 0, m, c); q4(Q(b, -w), Q(a, -w), 0, 0, m, c); q4(Q(b, w), Q(b, -w), 0, 0, m, c); q4(Q(a, -w), Q(a, w), 0, 0, m, c);
+      for (const l of [-1, 1]) for (let t = a + 1.1; t < b - .7; t += 2.1) if (r.si(.75)) { const c0 = P(t, l * w, L(t) - 1.45), n = [X[0] * l, 0, X[2] * l], s = [F[0] * l, 0, F[2] * l]; g.caja(c0, s, UP, n, .5, .62, .03, M.pintura, BLA); const v = (i, j) => [c0[0] - s[0] * i * -.42 + n[0] * .035, c0[1] + j * .54, c0[2] - s[2] * i * -.42 + n[2] * .035]; l * 1 > 0 ? g.q(v(1, -1), v(-1, -1), v(-1, 1), v(1, 1), M.vidrio, B1) : g.q(v(1, -1), v(-1, -1), v(-1, 1), v(1, 1), M.vidrio, B1); }
+      // lo que sujeta las latas para que no se vuelen, siempre fuera de donde se pasa
+      for (const l of [-1, 1]) if (r.si(.6)) { const t = r.en(a + .8, b - .8), c1 = P(t, l * (W + .02), L(t) + .02); g.caja(c1, X, UP, F, .07, .06, .16, M.ladrillo, B1); }
+      if (casa % 2) { const l = E, t = lerp(a, b, .6), e = P(t, l * (W + .05), L(t)), s = [e[0], e[1] + 2.3, e[2]]; g.tubo([e[0], e[1] - .5, e[2]], s, .022, M.metal, GR, 6); for (let j = 0; j < 4; j++) { const h = s[1] - .1 - j * .16, z = .42 - j * .06; g.tubo([s[0] - F[0] * z, h, s[2] - F[2] * z], [s[0] + F[0] * z, h, s[2] + F[2] * z], .009, M.metal, GR, 4); } }
+      // flecha y chevrones en el borde del que hay que saltar
+      if (sig && sig.t !== 'tablon') for (const d of [2.6, 1.7]) for (const l of [-1, 1]) { const t = b - d, v = (dt, u) => P(t + dt, u, L(t + dt) + .022), z = [v(0, 0), v(-.6, l * .75), v(-.25, l * .75), v(.35, 0)]; l > 0 ? g.q(...z, M.pintura, NAR) : g.q(z[3], z[2], z[1], z[0], M.pintura, NAR); }
+    }
+    if (p.t === 'salto') { // un toldo de feria tendido entre las dos casas: el que no llega, cae blandito
+      const h = y(p.b + .3) - .55, n = 6, c = [lin('#c4452f'), BLA]; for (let j = 0; j < n; j++) for (let e = 0; e < 3; e++) { const u0 = lerp(-1.8, 1.8, j / n), u1 = lerp(-1.8, 1.8, (j + 1) / n), t0 = lerp(p.a + .02, p.b - .02, e / 3), t1 = lerp(p.a + .02, p.b - .02, (e + 1) / 3), z = (t, u) => P(t, u, h - .3 * (1 - (u / 1.8) ** 2) * (1 - (2 * (t - p.a) / (p.b - p.a) - 1) ** 2)), q = [z(t0, u0), z(t0, u1), z(t1, u1), z(t1, u0)]; g.q(...q, M.tela, c[j & 1]); g.q(q[3], q[2], q[1], q[0], M.tela, c[j & 1]); }
+    }
+    if (p.t === 'patio') { // el patio donde se cae de vuelta a la calle: radier y tablas a los lados
+      const n = 8; for (let j = 0; j < n; j++) { const a = lerp(p.a + .02, p.b, j / n), b = lerp(p.a + .02, p.b, (j + 1) / n), w = p.w + .06, q = (t, u, h) => P(t, u, y(t) + h); g.q(q(a, -w, .004), q(a, w, .004), q(b, w, .004), q(b, -w, .004), M.hormigon, [.93, .91, .87]); for (const l of [-1, 1]) { const f4 = (A, B, C, D, m, c) => l < 0 ? g.q(A, B, C, D, m, c) : g.q(B, A, D, C, m, c); const al = .82; f4(q(a, l * w, -.1), q(b, l * w, -.1), q(b, l * w, al), q(a, l * w, al), M.tablavieja, B1); f4(q(b, l * (w + .08), -5), q(a, l * (w + .08), -5), q(a, l * (w + .08), al), q(b, l * (w + .08), al), M.tablavieja, B1); f4(q(a, l * w, al), q(b, l * w, al), q(b, l * (w + .08), al), q(a, l * (w + .08), al), M.pintura, NAR); } }
+    }
+  }
+  // tierra y matas entre la calle y el atajo, a la entrada y a la salida
+  for (const [s0, s1, fin] of [[k.a, Math.min(k.m1, k.a + 12), 0], [Math.max(k.m2, k.b - 8), k.b, 1]]) { const n = 8, c = []; for (let i = 0; i <= n; i++) { const s = lerp(s0 + .02, s1 - .02, i / n), A = pt(s, E * (R.lim(s, E) + R.swl(s, E) + .25), -.06), t = clamp((A[0] - k.X[0]) * F[0] + (A[2] - k.Z[0]) * F[2], 0, k.D), ub = E * (k.hw + (fin ? .15 : 3.2)), ua = -E * (k.hw + .14); c.push([A, P(t, fin ? ua : ub, A[1] - (fin ? 0 : .5)), s]); }
+    for (let i = 0; i < n; i++) { const [A, B, s] = c[i], [C, D] = c[i + 1], h = G(s); E > 0 ? h.q(A, B, D, C, M.tierra, B1) : h.q(B, A, C, D, M.tierra, B1); const w = Math.hypot(A[0] - B[0], A[2] - B[2]); if (w > .9) for (let j = 0; j < w * .8; j++) { const x = fin ? r.en(.2, .8) : r.en(.86, .97), q = r(); if (!fin && r.si(.5)) continue; matorral(H(s), r, [0, 1, 2].map(o => lerp(lerp(A[o], B[o], x), lerp(C[o], D[o], x), q)), r.en(.3, .5), r.si(.4)); } } }
+  // entrada: dos varas con barandita corta y el letrero hecho a mano
+  for (const l of [-1, 1]) { const u = l * (k.hw + .1), a = P(0, u, y(0)), b = P(2.4, u, y(2.4)), s = q => [q[0], q[1] + .8, q[2]]; for (const q of [a, b]) g.tubo([q[0], q[1] - 1, q[2]], s(q), .045, M.tablavieja, B1, 6); g.tubo(s(a), s(b), .04, M.tabla, NAR, 6); }
+  { const u = E * (k.hw + .55), p = P(.6, u, y(0)), h = 2.35, e = (i, d) => [p[0] + X[0] * i + F[0] * d, p[1] + h, p[2] + X[2] * i + F[2] * d], n = idx('Atajo por los techos', 0); for (const i of [-.5, .5]) { const q = e(i, 0); g.tubo([q[0], p[1] - 1, q[2]], [q[0], p[1] + h + .5, q[2]], .04, M.tablavieja, B1, 6); } g.caja([p[0], p[1] + h + .2, p[2]], X, UP, F, .92, .24, .025, M.tablavieja, B1); letrero(g, e(-.84, -.05), e(.84, -.05), .4, n); lamparas.push([p[0], p[1] + h + .7, p[2], k.a]); g.caja([p[0], p[1] + h + .62, p[2]], X, UP, F, .07, .07, .07, M.luz, [1, .7, .34]); }
+  void OSC;
+}

@@ -118,6 +118,20 @@ const AudioSys = (() => {
     },
     bocina() { if (!ok() || !rate('bocina')) return; const t = ac.currentTime; for (const f of [311, 392]) for (const d of [0, .22]) tone(t + d, 'sawtooth', f, f * .99, .13, .19); },
     maullido() { if (!ok() || !rate('miau')) return; const t = ac.currentTime; tone(t, 'sawtooth', 620, 880, .07, .16); tone(t + .15, 'sawtooth', 880, 430, .07, .32); },
+    // golpes según de qué es el vehículo y contra qué pega. f va de 0 a 1
+    impacto(v, m, f) {
+      if (!ok() || !rate('impacto')) return; const t = ac.currentTime, k = .35 + .65 * f;
+      if (v === 'carreton') { tone(t, 'sine', 135, 62, .34 * k, .16); noiseHit(t, 260, 1.1, .42 * k, .11); for (let i = 0; i < 4; i++) noiseHit(t + .03 + i * .035 + Math.random() * .02, 2300 + Math.random() * 2200, 9, .15 * k, .05); }
+      else if (v === 'bici') { for (const [h, a] of [[412, .15], [688, .1], [1130, .06]]) tone(t, 'triangle', h, h * .985, a * k, .2); noiseHit(t, 340, 1, .32 * k, .09); noiseHit(t + .06, 3400, 5, .1 * k, .12); }
+      else if (v === 'rollers') { noiseHit(t, 950, 1.3, .34 * k, .05); tone(t, 'sine', 210, 105, .22 * k, .1); noiseHit(t + .05, 2600, 4, .1 * k, .04); }
+      else { noiseHit(t, 1750, 1.4, .36 * k, .035); tone(t, 'triangle', 330, 190, .26 * k, .06); tone(t, 'sine', 120, 70, .2 * k, .12); }
+      if (m === 'lata') { for (const [h, a] of [[187, .22], [311, .12], [473, .07]]) tone(t, 'triangle', h, h * .96, a * k, .34); noiseHit(t, 720, .8, .36 * k, .14); }
+      else if (m === 'madera') { noiseHit(t, 430, 1.6, .34 * k, .09); tone(t, 'triangle', 175, 120, .2 * k, .09); }
+      else if (m === 'cuerpo') noiseHit(t, 230, .8, .4 * k, .12);
+      else noiseHit(t, 170, .7, .5 * k, .12, 'lowpass');
+    },
+    cruje(f) { if (!ok() || !rate('cruje')) return; const t = ac.currentTime; for (let i = 0; i < 5; i++) { const d = i * .085 + Math.random() * .05, h = 210 + Math.random() * 190; tone(t + d, 'sawtooth', h, h * .72, .035 + .05 * f, .06); noiseHit(t + d, 900 + Math.random() * 900, 5, .07 + .08 * f, .035); } },
+    junta(f) { if (!ok() || !rate('junta')) return; const t = ac.currentTime; noiseHit(t, 420, 1.6, .15 * f, .03); noiseHit(t + .055, 380, 1.6, .11 * f, .03); },
     roza() { if (!ok() || !rate('roza')) return; noiseHit(ac.currentTime, 900, .8, .3, .22); },
     ave(k) { if (!ok() || !rate('ave' + k)) return; const t = ac.currentTime; if (k) { for (let i = 0; i < 6; i++) noiseHit(t + i * .055, 1500 - i * 60, 1.2, .05, .07); return; } for (let i = 0; i < 3; i++) { tone(t + i * .24, 'triangle', 1500, 1050, .06, .17); tone(t + i * .24, 'sawtooth', 1510, 1040, .018, .17); } },
     bark() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 2; i++) { tone(t + i * 0.16, 'sawtooth', 520, 300, 0.18, 0.09); noiseHit(t + i * 0.16, 900, 2, 0.12, 0.08); } },
