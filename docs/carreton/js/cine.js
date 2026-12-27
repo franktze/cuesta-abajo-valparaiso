@@ -7,7 +7,7 @@ const LENTO = .24, FOV = 58, g = 9.81, pos = new THREE.Vector3(), mira = new THR
 export class Cine {
   constructor(R, miradores) { this.R = R; this.L = miradores.map(m => ({ ...m, ya: 0 })); this.k = 0; this.esc = 1; this.m = null; }
   // cuánto falta para tocar el suelo si nada lo desvía, en tiempo de juego
-  cae(c) { const h = .03, so = c.sobre; let t = 0, s = c.s; for (; t < 3; t += h) { s += c.vs * h; if (c.y + c.vy * t - g * t * t / 2 <= c.piso(s, c.u) && t > .06) break; } c.sobre = so; return t; }
+  cae(c) { const h = .03, so = c.sobre; let t = h, r = 3, ant = 1; for (; t < 3; t += h) { const s = c.s + c.vs * t, al = c.y + c.vy * t - g * t * t / 2 - c.piso(s, c.u); if (al <= 0) { r = t - h * (al / (al - ant)); break; } ant = al; } c.sobre = so; return Math.max(0, r); } // el cruce exacto se interpola: si va a saltos de h, la cámara tiembla
   // dt en tiempo real. Devuelve por cuánto se multiplica el tiempo del juego
   paso(dt, c, puede) {
     if (!this.m) {
