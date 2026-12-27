@@ -5,7 +5,7 @@ import { Motor, Particulas, CALIDADES, HORAS } from './motor.js';
 import { trazar, DIFS, semillasCopa, PILAR } from './ruta.js';
 import { crearMundo } from './mundo.js';
 import { cargarTexturas, cargarMurales, U } from './material.js';
-import { cargarGente, Persona, Publico, UA } from './gente.js';
+import { cargarGente, Persona, Publico, UA, LLENO } from './gente.js';
 import * as VE from './vehiculos.js';
 import { aves } from './aves.js';
 import { Corredor, Piloto, solidos, topon } from './fisica.js';
@@ -52,14 +52,16 @@ function cambiaCam() { guarda.camara = (guarda.camara + 1) % 3; ui.aviso(['En pr
 J.cambiaCam = cambiaCam;
 // ---------- estado de la carrera ----------
 let R, esc, mundo, pub, part, jug, corr = [], vis = [], cosas = [], traf = [], tuer = null, suel = null, pil = [], fant = null, graba = [], gritando = [], lado = {}, tCuenta = 0, camP = V(), camV = { y: 0, vy: 0, ro: 0, ya: 0, pi: 0, fov: 80, sh: 0, kx: 0, kxV: 0, kr: 0, krV: 0, kz: 0, kzV: 0 }, tVic = 0, lugarAnt = '', caja = null, sTrepida = 0;
+// quien corre sale al azar, mitad y mitad: hombre o mujer
+const sortea = () => J.quien = Math.random() < .5 ? 'corredor' : 'corredora'; J.sortea = sortea;
 export async function preparar(o, avance = () => { }) { // o:{seed,dif,hora,modo,veh,atrae}
-  J.vit = null; await motor.cargarCielo(o.hora); R = trazar(o.seed, o.dif); R.mojado = o.hora === 'niebla' ? 1 : 0; J.o = o; esc = motor.escena(); VE.iniciar(motor.csm); mundo = await crearMundo(R, motor.csm, motor.q, async p => { avance(p * .8); await new Promise(r => setTimeout(r)); }); esc.add(mundo.raiz); motor.ponerAgua(mundo.zS, R.X[R.N - 1]);
+  J.vit = null; LLENO.value = 0; motor.sinMB = !guarda.mb; if (o.atrae || !J.quien) sortea(); await motor.cargarCielo(o.hora); R = trazar(o.seed, o.dif); R.mojado = o.hora === 'niebla' ? 1 : 0; J.o = o; esc = motor.escena(); VE.iniciar(motor.csm); mundo = await crearMundo(R, motor.csm, motor.q, async p => { avance(p * .8); await new Promise(r => setTimeout(r)); }); esc.add(mundo.raiz); motor.ponerAgua(mundo.zS, R.X[R.N - 1]);
   motor.part.clear(); part = new Particulas(motor, motor.qid === 'baja' ? 220 : 520); part.halos = HORAS[o.hora].luces ? mundo.lamparas : []; part.fHalo = HORAS[o.hora].luces * 1.7; pub = new Publico(R, motor.csm, esc, motor.q.gente);
   corr = []; vis = []; pil = []; const r = azar(o.seed + 99), copa = o.modo !== 'contrarreloj'; const pon = (f, x, y, info, v, per, col, num) => { const c = new Corredor(R, f, x); c.info = info; corr.push(c); const w = new Visual(c, v, per, col, num, info.yo ? 0 : 0); vis.push(w); return c; };
   const parr = [[8.6, 1.1], [8.6, -1.1], [6.4, 1.1], [6.4, -1.1], [4.2, 1.1], [4.2, -1.1]]; const tipos = Object.keys(VEHICULOS), mezcla = [...tipos.filter(k => k !== o.veh), ...tipos].slice(0, 5).map(k => [r(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); /* en Libre corren los cuatro vehículos; en las demás, todos en lo mismo */ const ficha = (v, m) => o.modo === 'libre' || J.parejo ? parejo(v, fichaB(v, m)) : fichaB(v, m), mios = J.piezas(o.veh, !!J.copa), suma = Object.values(mios).reduce((a, b) => a + b, 0) / 18;
-  jug = pon(ficha(o.veh, o.atrae ? { ...CERO(), direccion: 2, ruedas: 2, freno: 2 } : mios), { s: parr[copa ? 5 : 0][0], u: copa ? parr[5][1] : 0 }, 0, { n: 'Tú', yo: 1 }, o.veh, 'jugador', '#c23a2c', 7); jug.ayuda = o.atrae || !guarda.ayu ? 0 : { suave: .8, brava: .6, extrema: .45 }[o.dif]; pil.push(new Piloto(jug, J.manoTest || .92, r)); pil[0].usaT = !!J.manoTest;
+  jug = pon(ficha(o.veh, o.atrae ? { ...CERO(), direccion: 2, ruedas: 2, freno: 2 } : mios), { s: parr[copa ? 5 : 0][0], u: copa ? parr[5][1] : 0 }, 0, { n: 'Tú', yo: 1 }, o.veh, J.quien, '#c23a2c', 7); jug.ayuda = o.atrae || !guarda.ayu ? 0 : { suave: .8, brava: .6, extrema: .45 }[o.dif]; pil.push(new Piloto(jug, J.manoTest || .92, r)); pil[0].usaT = !!J.manoTest;
   if (copa) RIVALES.map((q, i) => ({ ...q, v: o.modo === 'libre' ? mezcla[i] : o.veh })).forEach((q, i) => { const n = Math.round(clamp({ suave: .3, brava: .7, extrema: 1.4 }[o.dif] + q.h * 1.3 - .9 + suma * .35, 0, 3)); const f = ficha(q.v, Object.fromEntries(PIEZAS.map(p => [p[0], n]))); const c = pon(f, { s: parr[i][0], u: parr[i][1] }, 0, q, q.v, q.p, q.col, i + 1); const p = new Piloto(c, q.h + { suave: -.09, brava: -.045, extrema: -.01 }[o.dif], r); p.usaT = o.dif !== 'suave'; p.ciego = i + 1; p.gusta = { suave: .3, brava: .45, extrema: .5 }[o.dif] + (q.h - .84) * 1.2; pil.push(p); });
-  graba = []; fant = null; if (o.modo === 'contrarreloj' && !o.atrae) { const k = guarda.mejor[claveF()]; if (k && k.g) { fant = { d: k.g, v: new Visual({ info: {}, f: jug.f, s: 0, u: 0 }, o.veh, 'jugador', '#7fe0ff', 0, 1, true) }; } }
+  graba = []; fant = null; if (o.modo === 'contrarreloj' && !o.atrae) { const k = guarda.mejor[claveF()]; if (k && k.g) { fant = { d: k.g, v: new Visual({ info: {}, f: jug.f, s: 0, u: 0 }, o.veh, J.quien, '#7fe0ff', 0, 1, true) }; } }
   armarCalle(r); motor.hora(o.hora); motor.fx.golpe = 0; tam(1); J.esc = 1; tVic = 0; lugarAnt = ''; Object.assign(camV, { lle: 0, lx: 0, y: 0, vy: 0, ro: 0, ya: 0, pi: 0, fov: 80, sh: 0, s: null }); gritando = []; avance(.92);
   await new Promise(r => setTimeout(r)); vis.forEach(v => v.pinta(.016, 1)); camara(.016, 1); motor.r.compile(esc, motor.cam); motor.dibujar(.016); avance(1); J.R = R; J.vis = vis; J.jug = jug; J.corr = corr;
 }
@@ -67,7 +69,7 @@ const claveF = () => `r4-${J.o.seed}-${J.o.dif}-${J.o.veh}`; J.claveF = claveF;
 // ---------- cuerpo y vehículo de cada corredor ----------
 class Visual {
   constructor(c, tipo, per, col, num, lod = 0, fantasma) {
-    this.c = c; this.tipo = tipo; this.raiz = new THREE.Group(); this.p = new Persona(per, motor.csm, lod); this.v = VE[tipo](col, num, this.p.j[4].y); this.raiz.add(this.v); if (this.v.botas) this.v.botas.forEach((m, i) => { const n = i ? 8 : 4, h = this.p.H, e = this.p.j[n].clone().sub(this.p.j[n - 1]); h[n].add(m.pie); h[n - 1].add(m.cana); m.cana.position.copy(e).addScaledVector(e.clone().normalize(), -.012); m.cana.quaternion.setFromUnitVectors(V(0, -1, 0), e.normalize()); }); this.gp = new THREE.Group(); this.gp.rotation.y = Math.PI; this.gp.add(this.p.malla); this.raiz.add(this.gp); this.casco = VE.casco(col); this.p.H[22].add(this.casco); this.fase = Math.random() * 6; esc.add(this.raiz); this.ld = 0; this.gir = 0; this.girV = 0; this.dirV = 0;
+    this.c = c; this.tipo = tipo; this.raiz = new THREE.Group(); this.p = new Persona(per, motor.csm, lod); this.v = VE[tipo](col, num, this.p.j[4].y); this.raiz.add(this.v); if (this.v.botas) this.v.botas.forEach((m, i) => { const n = i ? 8 : 4, h = this.p.H, e = this.p.j[n].clone().sub(this.p.j[n - 1]); h[n].add(m.pie); h[n - 1].add(m.cana); m.cana.position.copy(e).addScaledVector(e.clone().normalize(), -.012); m.cana.quaternion.setFromUnitVectors(V(0, -1, 0), e.normalize()); }); this.gp = new THREE.Group(); this.gp.rotation.y = Math.PI; this.gp.add(this.p.malla); this.raiz.add(this.gp); this.casco = VE.casco(col, this.p.g.heroe ? .92 : 1); this.p.H[22].add(this.casco); this.fase = Math.random() * 6; esc.add(this.raiz); this.ld = 0; this.gir = 0; this.girV = 0; this.dirV = 0;
     if (fantasma) { const m = new THREE.MeshBasicMaterial({ color: 0x59d4ff, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending }); this.raiz.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = false; } }); }
   }
   pinta(dt, fuera) {
@@ -89,6 +91,7 @@ class Visual {
     b.eje.updateMatrix(); const by = b.position.y, inc = this.raiz.rotation.z - this.lad; if (!this.H) this.H = { i: p.H.findIndex(h => h.name === 'hand_l'), d: p.H.findIndex(h => h.name === 'hand_r') };
     const o = POSTURAS[t](this, { c, b, dt, t: U.uT.value, v, ag: c.agach || 0, po: c.pose || 0, dl, lad: this.cl, cab: -this.pit, su: clamp(c.sus || 0, -.16, .1), by, inc, esp: this.esp, alt: J_[4].y, pata: J_[1].y - J_[4].y, torso: J_[15].y - J_[1].y, H: this.H, ej: q => { const a = V(...q).applyMatrix4(b.eje.matrix); return [a.x, a.y + by, a.z]; } });
     if (am('fes', c.para && J.estado === 'llegada' ? 1 : 0, 3.5) > .01) celebra(this, o, p);
+    if (J.vit && o.cab) o.cab = [o.cab[0] - .04, lerp(o.cab[1], -.55, .8), o.cab[2]]; // en la demostración mira hacia la cámara
     p.pose(o); this.ojo = p.p[22]; if (this.cuerda && b.cuerdas) { const [a, i, d, e] = this.cuerda(); VE.estira(b.cuerdas[0], a, i); VE.estira(b.cuerdas[1], d, e); }
     if (b.tabla) { b.tabla.rotation.z = -inc * .45 + (this.flip || 0); b.eje.rotation.z = b.eje2.rotation.z = c.aire ? 0 : -inc * .55; b.tabla.position.y = .085 + (this.subeT || 0) + (this.flip ? Math.sin(this.flip / 2) * .05 : 0); }
   }
@@ -223,7 +226,7 @@ function paso(dt) {
     eventos(); const mS = vida(d, corre); vis.forEach((v, i) => { const lejos = Math.abs(R.av(v.c.s) - R.av(jug.s)) > 130; v.raiz.visible = !lejos; if (!lejos) v.pinta(d); if (i && (J.vit || !J.atrae && R.av(v.c.s) < R.av(jug.s) - 30)) v.raiz.visible = false; v.gp.visible = v.raiz.visible; }); if (corre) carrera(d);
     if (J.vit) J.vit.esconde(); else if (J.atrae && R.av(jug.s) > R.meta - 6) { corr.forEach((c, i) => { c.s = 6 + i * 2; c.vs = 4; c.volver(); }); traf.forEach(t => t.s = t.s0); camV.s = null; }
     camara(d); gritando = gritando.filter(g => (g.t -= d) > 0); pub.paso(d, R.av(jug.s), motor.cam.position.x, motor.cam.position.z, gritando); efectos(d, corre && !J.atrae, mS); tVic = Math.max(0, tVic - d);
-    motor.fx.golpe = Math.max(0, motor.fx.golpe - dt * 2.6); motor.fx.vel = amort(motor.fx.vel, suave(9, 25, jug.v) * .8 + jug.tur * .35, 5, dt); motor.fx.adre = amort(motor.fx.adre, jug.tur ? 1 : jug.adre > .98 ? .35 : 0, 6, dt);
+    motor.fx.golpe = Math.max(0, motor.fx.golpe - dt * 2.6); motor.fx.vel = J.vit ? 0 : amort(motor.fx.vel, suave(9, 25, jug.v) * .8 + jug.tur * .35, 5, dt); motor.fx.adre = amort(motor.fx.adre, jug.tur ? 1 : jug.adre > .98 ? .35 : 0, 6, dt);
   }
 }
 function carrera(d) {
@@ -251,22 +254,23 @@ function llegue() {
 }
 let tAnt = 0; function bucle(t) { requestAnimationFrame(bucle); if (tactil && t - tAnt < (J.estado === 'pausa' ? 120 : 10)) return; // en el celular: 60 cuadros como mucho, y casi quieto en pausa
   let dt = (t - tAnt) / 1000; tAnt = t; if (document.hidden || J.manual || !R || J.estado === 'carga') return; if (dt > 1) dt = .016; if (J.estado !== 'pausa') motor.ajustar(dt * 1000, dt); dt = Math.min(dt, .05); tam(); paso(dt); motor.dibujar(dt); if (J.verFps) ui.fps(1000 / motor.ms, motor); }
-function tam(f) { const w = innerWidth, h = innerHeight, k = w * 1e5 + h + (devicePixelRatio || 1); if (k !== ultimaPx || f) { ultimaPx = k; motor.sinMB = !guarda.mb; motor.tam(w, h); } }
+function tam(f) { const w = innerWidth, h = innerHeight, k = w * 1e5 + h + (devicePixelRatio || 1); if (k !== ultimaPx || f) { ultimaPx = k; motor.sinMB = J.vit ? 1 : !guarda.mb; if (J.vit) J.vit.or = null; motor.tam(w, h); } }
 // ---------- acciones ----------
 J.pausa = p => { if (p && (J.estado === 'carrera' || J.estado === 'cuenta')) { J.antes = J.estado; J.estado = 'pausa'; audio.silenceRide(); audio.duerme(1); ui.ver('pausa'); } else if (!p && J.estado === 'pausa') { J.estado = J.antes; audio.duerme(0); ui.ver('hud'); } };
-J.correr = async o => { audio.init(); audio.duerme(0); document.body.classList.remove('lle'); guarda.man = 'dedo'; ui.mando(); J.estado = 'carga'; J.atrae = 0; ui.ver('carga'); audio.silenceRide(); await new Promise(r => setTimeout(r, 30)); await preparar(o, p => ui.avance(p, 'Armando la bajada…')); J.tuercas = 0; J.caram = 0; J.t0 = 0; J.nEst = 0; J.estado = 'cuenta'; tCuenta = J.prueba ? .5 : 3.99; ui.cuenta(''); ui.ver('hud'); ui.hud(jug, corr, R, J, corr.length, fant, 1); audio.music('race'); };
+J.correr = async o => { if (!J.atrae && o !== J.o && !(J.copa && J.copa.i > 0)) sortea(); audio.init(); audio.duerme(0); document.body.classList.remove('lle'); guarda.man = 'dedo'; ui.mando(); J.estado = 'carga'; J.atrae = 0; ui.ver('carga'); audio.silenceRide(); await new Promise(r => setTimeout(r, 30)); await preparar(o, p => ui.avance(p, 'Armando la bajada…')); J.tuercas = 0; J.caram = 0; J.t0 = 0; J.nEst = 0; J.estado = 'cuenta'; tCuenta = J.prueba ? .5 : 3.99; ui.cuenta(''); ui.ver('hud'); ui.hud(jug, corr, R, J, corr.length, fant, 1); audio.music('race'); };
 // el fondo del menú: una bajada que corre sola
 async function fondo() { J.estado = 'carga'; ui.ver('carga'); await new Promise(r => setTimeout(r, 30)); J.atrae = 1; await preparar({ seed: Math.floor(Math.random() * 1e9), dif: 'suave', hora: guarda.hora, modo: 'carrera', veh: guarda.veh, atrae: 1 }, p => ui.avance(p, 'Subiendo el cerro…')); corr.forEach(c => { c.est = 'corre'; c.vs = 3; }); }
 // elegir vehículo: la misma calle del menú, con la cámara por delante y sin nadie más
 J.elegir = async () => {
   if (J.vit) return; if (!J.atrae || !R) { audio.duerme(0); audio.silenceRide(); audio.music('menu'); J.copa = null; document.body.classList.remove('lle'); await fondo(); J.estado = 'menu'; }
-  const hechos = { [vis[0].tipo]: vis[0] }; const vista = k => { const w = hechos[k] ??= new Visual(jug, k, 'jugador', '#c23a2c', 7); for (const x in hechos) hechos[x].raiz.visible = x === k; vis[0] = w; w.pit = undefined; w.esp = 0; jug.f = fichaB(k, { ...CERO(), direccion: 2, ruedas: 2, freno: 2 }); J.o.veh = k; };
-  const ini = vis[0].tipo; for (const k in VEHICULOS) vista(k); vista(guarda.veh in VEHICULOS ? guarda.veh : ini);
-  J.vit = new Vitrina({ R, jug, cosas, traf, tipo: guarda.veh, vista, corte: () => ui.negro(), polvo: c => { const p = vis[0].raiz.position; for (let k = 0; k < 12; k++) part.echa(0, p.x + (Math.random() - .5) * .7, R.suelo(c.s, c.u) + .05, p.z + (Math.random() - .5) * .7, (Math.random() - .5) * 2.4, .6, (Math.random() - .5) * 2.4, .18, .8, [.42, .39, .35], .32, { cr: 4, fr: 2 }); } });
+  const hechos = {}, ini = vis[0].tipo; vis[0].raiz.removeFromParent(); sortea(); LLENO.value = .4; motor.sinMB = 1; // sin estela: aquí se viene a mirar
+  const vista = k => { const w = hechos[k] ??= new Visual(jug, k, J.quien, '#c23a2c', 7); for (const x in hechos) hechos[x].raiz.visible = x === k; vis[0] = w; w.pit = undefined; w.esp = 0; jug.f = fichaB(k, { ...CERO(), direccion: 2, ruedas: 2, freno: 2 }); J.o.veh = k; };
+  for (const k in VEHICULOS) vista(k); vista(guarda.veh in VEHICULOS ? guarda.veh : ini);
+  J.vit = new Vitrina({ R, jug, cosas, traf, tipo: guarda.veh, vista, orilla: () => { const q = $('vnom').getBoundingClientRect(); return [q.right / innerWidth, q.bottom / innerHeight]; }, corte: () => ui.negro(), polvo: c => { const p = vis[0].raiz.position; for (let k = 0; k < 12; k++) part.echa(0, p.x + (Math.random() - .5) * .7, R.suelo(c.s, c.u) + .05, p.z + (Math.random() - .5) * .7, (Math.random() - .5) * 2.4, .6, (Math.random() - .5) * 2.4, .18, .8, [.42, .39, .35], .32, { cr: 4, fr: 2 }); } });
   for (const v of Object.values(hechos)) v.pinta(.016, 1); vista(guarda.veh); motor.r.compile(esc, motor.cam); ui.ver('vehiculo');
 };
 J.eligeVeh = k => { if (guarda.veh === k) return; guarda.veh = k; salvar(); if (J.vit) J.vit.cambia(k); };
-J.deja = () => { if (!J.vit) return; if (vis[0].tipo !== J.vit.tipo) J.vit.vista(J.vit.tipo); J.vit = null; camV.s = null; motor.cam.fov = 1; corr.forEach((c, i) => { if (i) { c.s = Math.max(2, jug.s - i * 2.2); c.est = 'corre'; c.volver(); c.vs = 6; } }); };
+J.deja = () => { if (!J.vit) return; if (vis[0].tipo !== J.vit.tipo) J.vit.vista(J.vit.tipo); J.vit = null; LLENO.value = 0; motor.sinMB = !guarda.mb; camV.s = null; motor.cam.fov = 1; corr.forEach((c, i) => { if (i) { c.s = Math.max(2, jug.s - i * 2.2); c.est = 'corre'; c.volver(); c.vs = 6; } }); };
 J.menu = async (nuevo) => { audio.duerme(0); audio.silenceRide(); audio.music('menu'); J.copa = null; if (nuevo || !J.atrae) await fondo(); if (J.cine) { const c = J.cine; J.cine = null; await c.listo(); } J.estado = 'menu'; ui.ver('menu'); };
 J.calidad = async id => { guarda.cal = id; guarda.esc = 0; salvar(); motor.escala = tactil ? .72 : 1; const px = motor.q.tex; motor.calidad(id); if (motor.q.tex !== px) { await cargarTexturas(motor.q.tex, id === 'alta' ? 12 : 6, () => { }); } };
 // efectos en prueba: cada uno se apaga solo y se puede medir en el equipo de quien juega
