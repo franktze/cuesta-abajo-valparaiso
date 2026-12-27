@@ -26,36 +26,37 @@
 <section id="menu" class="pant">
   <h1><img src="letra/logo.svg" alt="Cerro Abajo en Carretón"></h1>
   <nav>
-    <button class="gr" data-ir="armar:carrera" data-foco>Carrera<small>Todos en el mismo vehículo</small></button>
-    <button class="gr" data-ir="armar:libre">Libre<small>Todos con todos</small></button>
-    <button class="gr" data-ir="armar:copa">Copa del Cerro<small>Tres bajadas. Guarda tuercas</small></button>
-    <button class="gr" data-ir="armar:contrarreloj">Contrarreloj<small>Contra tu fantasma</small></button>
-    <button class="gr" data-ir="taller">Taller<small><b id="plata">0</b> guardadas, <b id="platas">0</b> sueltas</small></button>
-    <button class="gr" data-ir="records">Récords<small id="mrec">Las mejores bajadas</small></button>
+    <button class="gr" data-ir="armar:carrera" data-foco>Carrera</button>
+    <button class="gr" data-ir="armar:libre">Libre</button>
+    <button class="gr" data-ir="armar:copa">Copa del Cerro</button>
+    <button class="gr" data-ir="armar:contrarreloj">Contrarreloj</button>
+    <button class="gr" data-ir="taller">Taller</button>
+    <button class="gr" data-ir="records">Récords</button>
   </nav>
   <div id="noti"><button id="bnoti" data-ir="noticias">Noticias<i id="nueva" hidden></i></button><button id="corre" data-ir="noticias" aria-label="Ver las noticias"><i id="notil"></i></button></div>
-  <footer><button class="tx" data-ir="ayuda">Cómo se maneja</button><button class="tx" data-ir="opciones">Opciones</button><button class="tx" data-ir="creditos">Créditos</button><button class="tx bmus"></button><button class="tx" id="binst" hidden>Instalar en el celular</button></footer>
+  <footer><button class="ii" data-info="menu" aria-label="Qué es cada modo">i</button><button class="tx" data-ir="ayuda">Cómo se maneja</button><button class="tx" data-ir="opciones">Opciones</button><button class="tx" data-ir="creditos">Créditos</button><button class="tx bmus"></button><button class="tx" id="binst" hidden>Instalar en el celular</button></footer>
 </section>
 
 <section id="armar" class="pant hoja">
-  <header><button class="tx" data-ir="volver">← Volver</button><h2 id="tarmar">Carrera</h2><p id="darmar"></p></header>
-  <div class="cols">
-    <div><h3>¿En qué te tiras?</h3><div id="ovehi" class="ops col"></div><ul id="stats" class="stats"></ul></div>
-    <div><h3>¿Qué tan brava?</h3><div id="odif" class="ops col"></div><h3>¿A qué hora?</h3><div id="ohora" class="ops"></div><label class="cod">Código de bajada <input id="codigo" inputmode="numeric" maxlength="10" placeholder="Al azar" autocomplete="off"></label></div>
+  <header><button class="tx" data-ir="volver">← Volver</button><h2 id="tarmar">Carrera</h2><button class="ii" data-info="modo" aria-label="Cómo es este modo">i</button></header>
+  <div class="mesa">
+    <div><h3>Vehículo <button class="ii" data-info="veh" aria-label="Cómo es cada vehículo">i</button></h3><div id="ovehi" class="tejas t4"></div><ul id="stats" class="stats"></ul></div>
+    <div><h3>Dificultad <button class="ii" data-info="dif" aria-label="Cómo es cada dificultad">i</button></h3><div id="odif" class="tejas t3"></div><h3>Hora</h3><div id="ohora" class="tejas t4"></div></div>
   </div>
-  <button id="bcorrer" class="btn" data-foco>Tirarse cerro abajo</button>
+  <div class="pie"><label class="cod">Código <input id="codigo" inputmode="numeric" maxlength="10" placeholder="Al azar" autocomplete="off"></label><button id="bcorrer" class="btn" data-foco>Tirarse cerro abajo</button></div>
 </section>
 
-<section id="taller" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Taller</h2><p>Tienes <b id="plata2">0</b> tuercas. <span id="ntaller"></span></p></header><div id="tbols" class="ops"></div><div id="tvehi" class="ops"></div><div class="cols"><ul id="piezas"></ul><div><ul id="tstats" class="stats"></ul><button id="bcero" class="tx">Empezar de cero</button></div></div></section>
+<section id="taller" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Taller</h2><button class="ii" data-info="taller" aria-label="Cómo funciona el taller">i</button><div id="tbols" class="ops"></div></header>
+  <div class="mesa"><div><div id="tvehi" class="tejas t4"></div><ul id="tstats" class="stats"></ul></div><ul id="piezas"></ul></div><div class="pie"><button id="bcero" class="tx">Empezar de cero</button></div></section>
 
-<section id="records" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Récords</h2><p>De todos los tiempos, en este equipo.</p></header><div id="rtab" class="ops"></div><div id="rlis"></div><div id="rsum" class="datos"></div><p class="nota">El puntaje junta velocidad, dificultad, lugar y piruetas, y descuenta las caídas.</p><button id="brec" class="tx">Borrar los récords</button></section>
+<section id="records" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Récords</h2><button class="ii" data-info="rec" aria-label="Cómo se calculan">i</button><div id="rque" class="ops"></div></header><div id="rtab" class="ops"></div><div id="rlis"></div><div class="pie"><div id="rsum" class="datos"></div><button id="brec" class="tx">Borrar los récords</button></div></section>
 
 <section id="noticias" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Noticias</h2></header><div id="nlis"></div></section>
 
 <section id="opciones" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Opciones</h2></header>
-  <h3>Calidad gráfica</h3><div id="ocal" class="ops"></div><p class="nota">La resolución se ajusta sola para que corra fluido. Si va lento, baja a Liviana.</p>
-  <div class="movil"><div class="cols"><div><label class="des">Cuánto responde al inclinar<input id="oincl" type="range" min=".6" max="1.6" step=".05"></label></div><div><h3>Vibración</h3><div id="ovib" class="ops"></div></div></div></div>
-  <div class="cols"><div><label class="des">Música<input id="omus" type="range" min="0" max="1" step=".05"></label><button class="btn se bmus ch"></button><label class="des">Efectos<input id="osfx" type="range" min="0" max="1" step=".05"></label><label class="des">Sensibilidad para doblar<input id="osens" type="range" min=".5" max="1" step=".05"></label></div><div><h3>Desenfoque de velocidad</h3><div id="omb" class="ops"></div><h3>Mostrar cuadros por segundo</h3><div id="ofps" class="ops"></div></div></div></section>
+  <div class="opc"><div><h3>Calidad gráfica <button class="ii" data-info="cal" aria-label="Qué calidad conviene">i</button></h3><div id="ocal" class="ops"></div></div><div><h3>Desenfoque de velocidad</h3><div id="omb" class="ops"></div></div><div><h3>Cuadros por segundo</h3><div id="ofps" class="ops"></div></div>
+  <label class="des">Música<input id="omus" type="range" min="0" max="1" step=".05"></label><label class="des">Efectos<input id="osfx" type="range" min="0" max="1" step=".05"></label><div><button class="btn se bmus ch"></button></div>
+  <label class="des">Sensibilidad para doblar<input id="osens" type="range" min=".5" max="1" step=".05"></label><label class="des movil">Respuesta al inclinar<input id="oincl" type="range" min=".6" max="1.6" step=".05"></label><div class="movil"><h3>Vibración</h3><div id="ovib" class="ops"></div></div></div></section>
 
 <section id="ayuda" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Cómo se maneja</h2></header>
   <div class="cols cel"><dl><dt>Doblar</dt><dd>Pulgar izquierdo para la izquierda, pulgar derecho para la derecha. Un toque corto corrige; mantenido, dobla a fondo.</dd><dt>Inclinar</dt><dd>El botón redondo amarillo, arriba, cambia a doblar inclinando el teléfono. Como lo tengas al tocarlo, eso queda como derecho.</dd><dt>Freno</dt><dd>Hay uno en cada lado, los dos hacen lo mismo. Freno más doblar es derrape. Ojo que se calienta.</dd></dl><dl><dt>Salto</dt><dd>Un toque.</dd><dt>Pirueta</dt><dd>En el aire. Sola: sin manos o agarre. Doblando: giro 360. Con freno: mortal.</dd><dt>¡Dale!</dt><dd>Gasta la adrenalina en un empujón.</dd><dt>Velocidad</dt><dd>Se agarra sola: tú preocúpate de doblar y frenar.</dd><dt class="ios">En iPhone</dt><dd class="ios">Para jugar a pantalla completa: Compartir y luego Agregar a inicio.</dd></dl></div>
@@ -65,6 +66,8 @@
 <section id="creditos" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Créditos</h2></header>
   <p>Inspirado en las carreras de descenso urbano y en los carretones de los cerros de Valparaíso. Juego no oficial, sin afiliación con ninguna marca ni carrera. Las bajadas y sus nombres son inventados.</p>
   <p><b>Hecho con</b> three.js (MIT). <b>Texturas y cielos</b> CC0 de ambientCG y Poly Haven. <b>Personas</b> con cuerpos, ropa y pelo CC0 de MakeHuman. <b>Perro y gato</b> CC0 publicados en OpenGameArt. <b>Letras</b> Anton, Kanit y Barlow Condensed (OFL).</p><p>Murales, letreros, carretón, bici, rollers, patineta, autos, micro, casas, cerros, música y sonidos: originales de este juego.</p></section>
+
+<dialog id="info" aria-labelledby="tinfo"><h2 id="tinfo"></h2><ul id="linfo"></ul><button class="btn cierra">Listo</button></dialog>
 
 <section id="hud" class="pant" aria-live="off">
   <div id="arriba"><div id="pos"><b>6º</b><small>de 6</small></div><div class="num"><b id="tiempo">0:00.00</b><small><span id="puntos">0</span> pts · <span id="tuercas">0</span> tuercas</small></div></div>
