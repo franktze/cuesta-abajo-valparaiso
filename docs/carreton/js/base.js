@@ -64,7 +64,7 @@ export class Malla {
     let ux, uy, uz; if (Math.abs(dy) < .9) { ux = -dz; uy = 0; uz = dx; } else { ux = 1; uy = 0; uz = 0; const k = dx; ux -= dx * k; uy -= dy * k; uz -= dz * k; } const l = Math.hypot(ux, uy, uz); ux /= l; uy /= l; uz /= l;
     const vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux; const e = ESC[capa] || 1; let i0 = this.n;
     for (let k = 0; k <= lados; k++) { const t = k / lados * TAU, c = Math.cos(t), s = Math.sin(t), nx = ux * c + vx * s, ny = uy * c + vy * s, nz = uz * c + vz * s, uu = k / lados * TAU * r / e; this.v(a[0] + nx * r, a[1] + ny * r, a[2] + nz * r, nx, ny, nz, uu, 0, col, ao, capa); this.v(b[0] + nx * r2, b[1] + ny * r2, b[2] + nz * r2, nx, ny, nz, uu, L / e, col, ao, capa); }
-    for (let k = 0; k < lados; k++) { const i = i0 + k * 2; this.t(i, i + 1, i + 2); this.t(i + 2, i + 1, i + 3); }
+    for (let k = 0; k < lados; k++) { const i = i0 + k * 2; this.t(i, i + 2, i + 1); this.t(i + 2, i + 3, i + 1); }
   }
   // cable con catenaria
   cable(a, b, flecha, r = .012, seg = 7, col = [.012, .012, .012]) { let p = a; for (let i = 1; i <= seg; i++) { const t = i / seg, q = [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - flecha * 4 * t * (1 - t), lerp(a[2], b[2], t)]; this.tubo(p, q, r, M.goma, col, 3); p = q; } }

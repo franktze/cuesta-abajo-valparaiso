@@ -1,26 +1,28 @@
 // La bajada: cada partida arma una ruta distinta desde una semilla. Los nombres son inventados.
 import { azar, clamp, lerp, suave, ruido, M } from './base.js';
 const LUGARES = ['de los Gatos', 'del Farol', 'de los Volantines', 'del Organillero', 'de las Gaviotas', 'de los Pintores', 'del Ancla', 'del Tendedero', 'del Acordeón', 'de la Neblina', 'del Remolcador', 'de los Botes', 'de la Lavandera', 'del Loro', 'del Carretonero', 'de las Tías', 'del Pescador', 'de la Banda', 'del Muelle', 'de los Cables', 'de la Ola', 'del Naranjo', 'del Zapatero', 'de la Sirena', 'del Vigía', 'de los Faroles'];
-const VIA = { callejon: ['Pasaje', 'Callejón'], escalera: ['Escalera'], codo: ['Escalera'], malla: ['Pasaje'], tierra: ['Quebrada', 'Pasaje'], avenida: ['Avenida'], bajada: ['Bajada', 'Subida'] };
+const VIA = { callejon: ['Pasaje', 'Callejón'], escalera: ['Escalera'], codo: ['Escalera'], malla: ['Pasaje'], tierra: ['Quebrada', 'Pasaje'], avenida: ['Avenida'], bajada: ['Bajada', 'Subida'], curva: ['Curva', 'Vuelta', 'Subida'], zeta: ['Zigzag', 'Subida'] };
 // lo angosto (pasajes y escaleras) y lo ancho (calles con autos) nunca se tocan directo: siempre hay un cruce y una boca entre medio
 export const ANGOSTO = new Set(['callejon', 'escalera', 'codo', 'malla', 'tierra']);
 const CERROS = ['Cerro del Viento', 'Cerro de las Gaviotas', 'Cerro del Farol', 'Cerro Colorado', 'Cerro de la Neblina', 'Cerro de los Volantines', 'Cerro Mirador'];
 const PLANES = ['Plaza del Puerto', 'La feria del plan', 'Plaza de los Pescadores', 'Muelle de la bahía'];
 export const DIFS = [
   { id: 'suave', n: 'Suave', tramos: 8, g: .82, giro: .75, desc: 'Más corta y ancha. Pa\' agarrarle la mano.' },
-  { id: 'brava', n: 'Brava', tramos: 12, g: 1, giro: 1, desc: 'La bajada normal del barrio, con todo.' },
-  { id: 'extrema', n: 'Extrema', tramos: 16, g: 1.18, giro: 1.12, desc: 'Larga, parada y con más vueltas. Pa\' valientes.' }];
+  { id: 'brava', n: 'Brava', tramos: 10, g: 1, giro: 1, desc: 'La bajada normal del barrio, con todo.' },
+  { id: 'extrema', n: 'Extrema', tramos: 11, g: 1.18, giro: 1.12, desc: 'Larga, parada y con más vueltas. Pa\' valientes.' }];
 export const DS = .5;
 // bifurcaciones: el camino se parte en una calle larga con curvas cerradas y una escalera casi recta, y los dos llegan al mismo punto.
 // La escalera es una rama con su propio avance: s = LEJOS * (n + 1) + metros. R.av(s) dice a cuánto equivale en la calle.
 export const LEJOS = 10000, PLAZA = 6.3, PILAR = .46;
 const HORCAS = { suave: { n: 1, hw: 1.95, giro: 1.12, Rh: 11, l: [16, 22] }, brava: { n: 2, hw: 1.8, giro: 1.22, Rh: 9.5, l: [20, 28] }, extrema: { n: 4, hw: 1.65, giro: 1.26, Rh: 9, l: [22, 32] } };
+// curvas cerradas de cerro: curva es una herradura; zeta, dos seguidas. giro: cuánto se cruza la calle; Rh: qué tan cerrada
+const CERRADAS = { suave: { n: 2, zeta: 0, giro: 1.12, Rh: 10.5, l: [8, 13] }, brava: { n: 4, zeta: .4, giro: 1.24, Rh: 9, l: [9, 15] }, extrema: { n: 6, zeta: .5, giro: 1.3, Rh: 8.3, l: [9, 16] } };
 // medio ancho, vereda, piso y pendiente de cada tipo de tramo
 const T = {
   rampa: { hw: 3.4, sw: 1.6, p: M.tabla, g: .3 }, cruce: { hw: 4.6, sw: 0, p: M.asfalto, g: .035 }, calle: { hw: 4.2, sw: 1.4, p: M.hormigon, g: .17 }, avenida: { hw: 6, sw: 2.2, p: M.asfalto, g: .13 }, bajada: { hw: 4, sw: 1.3, p: M.hormigon, g: .3 },
   callejon: { hw: 1.75, sw: 0, p: M.adoquin, g: .16 }, escalera: { hw: 2, sw: 0, p: M.hormigon, g: .43 }, codo: { hw: 2.3, sw: 0, p: M.hormigon, g: .36 }, tierra: { hw: 2.5, sw: .6, p: M.tierra, g: .2 },
   peralte: { hw: 3, sw: 0, p: M.tabla, g: .1 }, muro: { hw: 3.6, sw: 0, p: M.hormigon, g: .16 }, malla: { hw: 1.7, sw: 0, p: M.zinc, g: .32 }, corte: { hw: 3.9, sw: 1.2, p: M.hormigon, g: .19 }, salto: { hw: 4, sw: 1.3, p: M.adoquin, g: .16 },
-  mirador: { hw: 4, sw: 1.4, p: M.adoquin, g: .12 }, bifurca: { hw: 4.2, sw: 1.3, p: M.adoquin, g: .15 }, meta: { hw: 6, sw: 3, p: M.adoquin, g: .03 } };
+  mirador: { hw: 4, sw: 1.4, p: M.adoquin, g: .12 }, bifurca: { hw: 4.2, sw: 1.3, p: M.adoquin, g: .15 }, curva: { hw: 4, sw: 1.7, p: M.adoquin, g: .165 }, zeta: { hw: 4, sw: 1.7, p: M.adoquin, g: .165 }, meta: { hw: 6, sw: 3, p: M.adoquin, g: .03 } };
 export function trazar(seed, difId = 'brava') {
   const r = azar(seed), D = DIFS.find(d => d.id === difId) || DIFS[1];
   const oblig = ['escalera', 'callejon', 'avenida', 'codo', 'corte', 'salto', 'peralte', 'calle'], extra = ['muro', 'malla', 'mirador', 'tierra', 'callejon', 'escalera', 'bajada', 'calle', 'avenida', 'corte', 'mirador', 'salto', 'codo', 'tierra'];
@@ -34,6 +36,9 @@ export function trazar(seed, difId = 'brava') {
   bolsa = ['rampa', r.de(['calle', 'mirador'])]; pas.forEach((p, i) => { const c = cua[i]; if (!c.length) c.push('calle'); const o = []; for (const t of c) { if (o.length && duro.has(t) && duro.has(o.at(-1))) o.push('calle'); o.push(t); } bolsa.push('cruce', ...p, 'cruce', ...o); });
   // mientras más difícil, más veces se parte el camino: va justo después de una esquina, repartidas por toda la bajada
   const HZ = HORCAS[D.id], rh = azar(seed * 13 + 9); { const cr = []; bolsa.forEach((t, i) => { if (t === 'cruce' && !ANGOSTO.has(bolsa[i + 1])) cr.push(i); }); const n = Math.min(HZ.n, cr.length), en = []; for (let k = 0; k < n; k++) en.push(cr[Math.floor((k + .5) * cr.length / n)]); for (const i of en.reverse()) { if (bolsa[i + 1] === 'calle' && bolsa[i + 2] !== undefined) bolsa.splice(i + 1, 1, 'bifurca'); else bolsa.splice(i + 1, 0, 'bifurca'); } }
+  // las curvas cerradas: reemplazan cuadras de calle común y, si faltan, se agregan entre cuadras anchas. Repartidas por toda la bajada
+  const CC = CERRADAS[D.id], rc = azar(seed * 17 + 3); { const lejos = i => ![-1, 1].some(d => ['curva', 'zeta', 'bifurca'].includes(bolsa[i + d])), ancha = t => t && t !== 'cruce' && !ANGOSTO.has(t), pone = () => rc.si(CC.zeta) ? 'zeta' : 'curva';
+    for (let k = 0; k < CC.n; k++) { const quiere = 2 + (k + .5) / CC.n * (bolsa.length - 2); let mejor = -1, mc = 1e9, mete = 0; for (let i = 2; i < bolsa.length; i++) { const t = bolsa[i], d = Math.abs(i - quiere); if (['calle', 'mirador', 'bajada'].includes(t) && lejos(i) && d < mc) { mc = d; mejor = i; mete = 0; } if (ancha(bolsa[i - 1]) && !['curva', 'zeta', 'bifurca'].includes(bolsa[i - 1]) && !['curva', 'zeta', 'bifurca'].includes(t) && d + 2.5 < mc) { mc = d + 2.5; mejor = i; mete = 1; } } if (mejor < 0) break; bolsa.splice(mejor, mete ? 0 : 1, pone()); } }
   bolsa.push('meta');
   const usados = []; const lugar = () => { let n; do n = r.de(LUGARES); while (usados.includes(n)); usados.push(n); if (usados.length > 18) usados.shift(); return n; };
   const secs = []; let rumbo = 0, s = 0; const LIM = 1.13;
@@ -59,12 +64,13 @@ export function trazar(seed, difId = 'brava') {
       case 'mirador': q.len = r.en(50, 70); quiere = r.en(.3, .7); q.R = 24; q.lado = r.signo(); break;
       case 'bifurca': { const f0 = clamp(rumbo, -.18, .18), L0 = Math.abs(f0 - rumbo) * 27, px = v => Math.round(v / DS) * DS, g = rumbo > .1 ? 1 : rumbo < -.1 ? -1 : rh.signo(), th = HZ.giro, l1 = px(th * 11 * 1.5), lh = px(2 * th * HZ.Rh * 1.5), lr = px(rh.en(...HZ.l)), a = px(L0 + 22);
         q.dh = f0 - rumbo; q.fa = a; q.fb = a + l1 * 2 + lr * 2 + lh; q.g_ = g; q.curvas = [[a, l1, g * th], [a + l1 + lr, lh, -2 * g * th], [a + l1 + lr * 2 + lh, l1, g * th]]; q.len = q.fb + 13; q.hor = 1; q.piso = rh.de([M.hormigon, M.adoquin]); break; }
+      case 'curva': case 'zeta': { const f0 = clamp(rumbo, -.18, .18), L0 = Math.abs(f0 - rumbo) * 27, px = v => Math.round(v / DS) * DS, g = rumbo > .1 ? 1 : rumbo < -.1 ? -1 : rc.signo(), th = CC.giro * rc.en(.94, 1.04), Rh = CC.Rh * rc.en(.95, 1.12), l1 = px(th * 10.5 * 1.5), lh = px(2 * th * Rh * 1.5), lr = px(rc.en(...CC.l)); let a = px(L0 + 8); q.dh = f0 - rumbo; q.curvas = [[a, l1, g * th]]; a += l1 + lr; q.cerr = []; for (let i = 0, d = -g; i < (t === 'zeta' ? 2 : 1); i++, d = -d) { q.curvas.push([a, lh, 2 * d * th]); q.cerr.push([a + lh / 2, lh, d]); a += lh + lr; } q.curvas.push([a, l1, (t === 'zeta' ? -g : g) * th]); q.len = a + l1 + 9; q.piso = rc.de([M.adoquin, M.adoquin, M.hormigon]); break; }
       case 'meta': q.len = 106; q.n = r.de(PLANES); break;
     }
     if (quiere) { quiere *= D.giro; const sg = rumbo > .25 ? -1 : rumbo < -.25 ? 1 : r.signo(); let f = clamp(rumbo + sg * quiere, -LIM, LIM); q.dh = f - rumbo; if (t === 'codo' || t === 'peralte') q.dh = clamp(rumbo + sg * 1.9, -LIM, LIM) - rumbo; }
     if ((t === 'corte' || t === 'salto' || t === 'muro') && Math.abs(rumbo) > .5) { q.dh = clamp(rumbo, -.4, .4) - rumbo; q.R = 22; q.len += 26; }
     if (t === 'meta') { q.dh = -rumbo; q.R = 26; } // la llegada mira derecho al mar
-    const Lt = Math.abs(q.dh) * q.R * 1.5; q.Lt = Lt; q.len = Math.max(q.len, Lt + 10); if (ANGOSTO.has(t)) q.len = Math.max(q.len, Lt + 18); q.len = Math.round(q.len / DS) * DS; q.a = s; q.gi = (t === 'corte' || t === 'salto' || t === 'muro' || t === 'meta') ? 4 : (q.len - Lt) * r.en(.35, .65); if (ANGOSTO.has(t)) q.gi = clamp(q.gi, 8, q.len - Lt - 8); if (q.hor) { q.gi = 1; q.fa += s; q.fb += s; q.curvas.forEach(c => c[0] += s); }
+    const Lt = Math.abs(q.dh) * q.R * 1.5; q.Lt = Lt; q.len = Math.max(q.len, Lt + 10); if (ANGOSTO.has(t)) q.len = Math.max(q.len, Lt + 18); q.len = Math.round(q.len / DS) * DS; q.a = s; q.gi = (t === 'corte' || t === 'salto' || t === 'muro' || t === 'meta') ? 4 : (q.len - Lt) * r.en(.35, .65); if (ANGOSTO.has(t)) q.gi = clamp(q.gi, 8, q.len - Lt - 8); if (q.hor) { q.gi = 1; q.fa += s; q.fb += s; q.curvas.forEach(c => c[0] += s); } if (q.cerr) { q.gi = 1; q.curvas.forEach(c => c[0] += s); q.cerr.forEach(c => c[0] += s); }
     if (t === 'cruce') { q.entra = ANGOSTO.has(luego); q.lin = r.ent(0, 3); }
     if (q.lado) { const m = rumbo + q.dh / 2; if (Math.abs(m) > .12) q.lado = -Math.sign(m); } // el mirador se abre hacia el mar
     rumbo += q.dh; s += q.len; q.b = s; secs.push(q);
@@ -77,13 +83,13 @@ export function trazar(seed, difId = 'brava') {
   for (let i = 0; i < N; i++) {
     const s = i * DS; while (is < secs.length - 1 && s >= secs[is].b) is++; const q = secs[is]; R.S[i] = is; let k = 0; const a = s - q.a - q.gi;
     if (q.Lt > 0 && a > 0 && a < q.Lt) k = q.dh / q.Lt * (1 - Math.cos(a / q.Lt * 6.2832));
-    if (q.hor) for (const [ca, cl, cd] of q.curvas) if (s > ca && s < ca + cl) k = cd / cl * (1 - Math.cos((s - ca) / cl * 6.2832));
+    if (q.curvas) for (const [ca, cl, cd] of q.curvas) if (s > ca && s < ca + cl) k = cd / cl * (1 - Math.cos((s - ca) / cl * 6.2832));
     R.K[i] = k; h += k * DS; R.H[i] = h; let g = q.g; const f = s - q.a;
     if (q.t === 'rampa') g = f < 11 ? .005 : q.g * 1.15; if (q.t === 'meta') g = f < 30 ? .07 : .015; if (q.t === 'corte') g = f < 34 ? .1 : .24; if (q.t === 'salto') g = f < 28 ? .1 : .2;
     if (q.t === 'codo' && a > -2 && a < q.Lt + 2) g = .1; // descanso de la escalera en el codo
     if (q.t === 'bajada') g = q.g * (Math.abs(f - q.len / 2) < 5 ? .35 : 1.12); // doble pendiente
     if (q.lomos && f > 8 && f < q.len - 10) g += Math.sin((f - 8) / 9 * 6.2832) * .24;
-    if (q.hor) g = s < q.fa ? .1 : s > q.fb ? .08 : q.g;
+    if (q.cerr) for (const [m, l] of q.cerr) g *= .7 + .3 * suave(l * .2, l * .5, Math.abs(s - m)); if (q.hor) g = s < q.fa ? .1 : s > q.fb ? .08 : q.g;
     G[i] = g; R.W[i] = q.t === 'cruce' ? lerp(q.hwA, q.hwB, suave(0, q.len, f)) : q.hor ? lerp(q.hw, PLAZA, suave(q.fa - 18, q.fa - 6, s) * (1 - suave(q.fa + 1, q.fa + 14, s)) + suave(q.fb - 14, q.fb - 1, s) * (1 - suave(q.fb + 2, q.fb + 11, s))) : q.hw; R.V[i] = q.sw; if (q.t === 'peralte' && q.Lt) R.P[i] = -Math.sign(q.dh) * suave(-3, 7, a) * (1 - suave(q.Lt - 7, q.Lt + 3, a)); if (q.t === 'muro') R.P[i] = 0;
   }
   const bl = (X, m) => { const o = X.slice(); for (let i = 0; i < N; i++) { let t = 0, c = 0; for (let j = Math.max(0, i - m); j <= Math.min(N - 1, i + m); j++) { t += o[j]; c++; } X[i] = t / c; } };
@@ -140,6 +146,7 @@ export function trazar(seed, difId = 'brava') {
   // medio ancho y vereda por lado: junto a una bifurcación, la calle se angosta solo hacia la cuña
   const lugarE = (s, l) => { if (s > LEJOS / 2) return 99; for (const k of R.ramas) if (l === k.E && s > k.a && s < k.b) { const f = (s - k.a) / DS, i = Math.min(f | 0, k.ext.length - 2); return k.ext[i] + (k.ext[i + 1] - k.ext[i]) * (f - i); } return 99; };
   R.lim = (s, l) => Math.min(R.hw(s), lugarE(s, l)); R.swl = (s, l) => { const w = R.sw(s), e = lugarE(s, l); if (e > 90) return w; const x = Math.min(w, e - R.hw(s) - .1); return x < .45 ? 0 : x; };
+  R.hueco = (s, l) => { const q = R.sec(s); return R.swl(s, l) + (q.t === 'escalera' || q.t === 'codo' ? .3 : q.t === 'malla' ? .9 : q.t === 'peralte' ? (l === -Math.sign(q.dh) ? 2.3 : .5) : q.t === 'muro' ? .15 : q.t === 'cruce' ? 9 : 0) + (q.lado === l ? 9 : 0); };
   R.base = s => { let y = at('Y', s); if (uT === R) for (const c of R.caidas) if (uS >= c[0]) y -= c[1]; if (s < 0) y = R.Y[0]; return y; };
   // relieve transversal: peralte de madera, pared pintada y rampas
   R.relieve = (s, u) => {
@@ -196,6 +203,11 @@ function poblar(R, r, dif) {
       // jardineras de cemento en los descansos, una por lado: hay que ir haciendo el quite
       let lj = r.signo(); for (const t of k.desc) { if (dif === 'suave' && r.si(.4)) continue; R.jardin.push({ t: 'jardin', s: k.s0 + t, u: lj * (k.hw - .46), l: .42, w: .42, h: .62 }); for (let j = 0; j < 3; j++) T.push({ s: k.s0 + t - 1.4 + j * 1.4, u: -lj * (k.hw * .45), y: .5 }); lj = -lj; }
       for (let i = 0; i < 4; i++) T.push({ s: q.fa + 22 + i * 2, u: F * Math.sin(i * .5) * 1.2, y: .45 });
+    }
+    if (q.cerr) { // autos estacionados en las rectas y la gente donde se ve la curva: por fuera de la herradura
+      const L = -q.cerr[0][2]; let n = 0; for (let s = q.a + 12; s < q.b - 10 && n < K.est - 1; s += r.en(6, 13)) if ([-4, 0, 4].every(d => Math.abs(R.cur(s + d)) < .03)) { O.push({ t: 'auto', m: r.de(['auto', 'auto', 'taxi', 'furgon']), s, u: L * (R.hw(s) - .72), l: 2.1, w: .85, h: 1.45, col: r(), gira: r.si(.5) }); n++; }
+      for (const [m, l, d] of q.cerr) { for (let s = m - l * .42; s < m + l * .42; s += r.en(.6, 1)) C.push({ s, u: -d * (R.hw(s) + 1.02 + r.en(0, .3)), g: r(), f: r() * 6.28, e: r.en(.96, 1.04) }); for (let i = 0; i < 4; i++) T.push({ s: m - 3 + i * 2, u: d * R.hw(m) * .35, y: .45 }); }
+      if (r.si(K.perro * .5)) O.push({ t: 'perro', s: r.en(q.a + 14, q.b - 14), u: r.en(-1, 1), d: r.signo(), v: r.en(.9, 1.5), l: .4, w: .22, h: .5, gato: r.si(.4) });
     }
     if (q.t === 'avenida') {
       let s = libre[0]; while (s < libre[1]) { if (r.si(K.avenida)) O.push({ t: 'auto', m: r.de(['auto', 'taxi', 'furgon', 'auto']), s, u: R.hw(s) - .8, l: 2.1, w: .85, h: 1.45, col: r() }); s += r.en(7, 13); }
