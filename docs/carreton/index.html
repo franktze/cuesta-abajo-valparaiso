@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cerro Abajo en Carretón</title>
-<meta name="claude:search" content="Juego 3D realista de descenso urbano por los cerros de Valparaíso, en carretón de rodamientos, bici, rollers o patineta. Bajas pistas al azar con escaleras, callejones con murales y calles cortadas, contra cinco rivales en tu mismo vehículo o en modo libre, todos con todos. Tiene copa, contrarreloj con fantasma, taller y récords. En el celular se juega en horizontal, inclinando el teléfono para doblar.">
+<meta name="claude:search" content="Juego 3D realista de descenso urbano por los cerros de Valparaíso, en carretón de rodamientos, bici, rollers o patineta. Bajas pistas al azar con escaleras, callejones con murales y calles cortadas, contra cinco rivales en tu mismo vehículo o en modo libre, todos con todos. Tiene copa, contrarreloj con fantasma, taller y récords. En el celular se juega en horizontal, con botones para los pulgares o inclinando el teléfono para doblar.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#16120f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,10 +21,10 @@
 <canvas id="lienzo" aria-label="Vista del juego"></canvas>
 <div id="velo"></div>
 
-<section id="carga" class="pant ver"><div class="cargando"><h1>Cerro Abajo<span>en carretón</span></h1><div class="pista"><i id="barra"></i></div><p id="txcarga">Subiendo el cerro…</p></div></section>
+<section id="carga" class="pant ver"><video id="cine" muted playsinline disablepictureinpicture aria-hidden="true"></video><div class="cargando"><h1><img src="letra/logo-gira.svg" alt="Cerro Abajo en Carretón"></h1><div class="pista"><svg viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6h50v11h50v11h50v11h50v11h50v11h50v11h100"/></svg><i id="barra"></i></div><p id="txcarga">Subiendo el cerro…</p></div><div id="cmand"><button id="cson" hidden>Con sonido</button><button id="csalta" hidden>Saltar intro</button></div></section>
 
 <section id="menu" class="pant">
-  <h1>Cerro Abajo<span>en carretón</span></h1>
+  <h1><img src="letra/logo.svg" alt="Cerro Abajo en Carretón"></h1>
   <nav>
     <button class="gr" data-ir="armar:carrera" data-foco>Carrera<small>Todos en el mismo vehículo</small></button>
     <button class="gr" data-ir="armar:libre">Libre<small>Todos con todos</small></button>
@@ -33,7 +33,7 @@
     <button class="gr" data-ir="taller">Taller<small><b id="plata">0</b> guardadas, <b id="platas">0</b> sueltas</small></button>
     <button class="gr" data-ir="records">Récords<small id="mrec">Las mejores bajadas</small></button>
   </nav>
-  <button id="noti" data-ir="records" aria-label="Récords"><b>Récords</b><span><i id="notil"></i></span></button>
+  <div id="noti"><button id="bnoti" data-ir="noticias">Noticias<i id="nueva" hidden></i></button><button id="corre" data-ir="noticias" aria-label="Ver las noticias"><i id="notil"></i></button></div>
   <footer><button class="tx" data-ir="ayuda">Cómo se maneja</button><button class="tx" data-ir="opciones">Opciones</button><button class="tx" data-ir="creditos">Créditos</button><button class="tx bmus"></button><button class="tx" id="binst" hidden>Instalar en el celular</button></footer>
 </section>
 
@@ -41,7 +41,7 @@
   <header><button class="tx" data-ir="volver">← Volver</button><h2 id="tarmar">Carrera</h2><p id="darmar"></p></header>
   <div class="cols">
     <div><h3>¿En qué te tiras?</h3><div id="ovehi" class="ops col"></div><ul id="stats" class="stats"></ul></div>
-    <div><div class="movil"><h3>¿Cómo doblas?</h3><div id="oman2" class="ops"></div></div><h3>¿Qué tan brava?</h3><div id="odif" class="ops col"></div><h3>¿A qué hora?</h3><div id="ohora" class="ops"></div><label class="cod">Código de bajada <input id="codigo" inputmode="numeric" maxlength="10" placeholder="Al azar" autocomplete="off"></label></div>
+    <div><h3>¿Qué tan brava?</h3><div id="odif" class="ops col"></div><h3>¿A qué hora?</h3><div id="ohora" class="ops"></div><label class="cod">Código de bajada <input id="codigo" inputmode="numeric" maxlength="10" placeholder="Al azar" autocomplete="off"></label></div>
   </div>
   <button id="bcorrer" class="btn" data-foco>Tirarse cerro abajo</button>
 </section>
@@ -50,27 +50,28 @@
 
 <section id="records" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Récords</h2><p>De todos los tiempos, en este equipo.</p></header><div id="rtab" class="ops"></div><div id="rlis"></div><div id="rsum" class="datos"></div><p class="nota">El puntaje junta velocidad, dificultad, lugar y piruetas, y descuenta las caídas.</p><button id="brec" class="tx">Borrar los récords</button></section>
 
+<section id="noticias" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Noticias</h2></header><div id="nlis"></div></section>
+
 <section id="opciones" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Opciones</h2></header>
   <h3>Calidad gráfica</h3><div id="ocal" class="ops"></div><p class="nota">La resolución se ajusta sola para que corra fluido. Si va lento, baja a Liviana.</p>
-  <div class="movil"><div class="cols"><div><h3>¿Cómo doblas?</h3><div id="oman" class="ops"></div></div><div><label class="des">Cuánto responde al inclinar<input id="oincl" type="range" min=".6" max="1.6" step=".05"></label><h3>Vibración</h3><div id="ovib" class="ops"></div></div></div></div>
+  <div class="movil"><div class="cols"><div><label class="des">Cuánto responde al inclinar<input id="oincl" type="range" min=".6" max="1.6" step=".05"></label></div><div><h3>Vibración</h3><div id="ovib" class="ops"></div></div></div></div>
   <div class="cols"><div><label class="des">Música<input id="omus" type="range" min="0" max="1" step=".05"></label><button class="btn se bmus ch"></button><label class="des">Efectos<input id="osfx" type="range" min="0" max="1" step=".05"></label><label class="des">Sensibilidad para doblar<input id="osens" type="range" min=".5" max="1" step=".05"></label></div><div><h3>Desenfoque de velocidad</h3><div id="omb" class="ops"></div><h3>Mostrar cuadros por segundo</h3><div id="ofps" class="ops"></div></div></div></section>
 
 <section id="ayuda" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Cómo se maneja</h2></header>
-  <div class="cols cel"><dl><dt>Doblar</dt><dd>Toma el teléfono acostado e inclínalo como un manubrio. Como lo tengas en la cuenta regresiva, eso queda como derecho. En Pausa se vuelve a centrar.</dd><dt>Freno</dt><dd>Mantenlo apretado. Freno más doblar es derrape. Ojo que se calienta.</dd><dt>¡Dale!</dt><dd>Gasta la adrenalina en un empujón.</dd></dl><dl><dt>Salto</dt><dd>Un toque.</dd><dt>Pirueta</dt><dd>En el aire. Sola: sin manos o agarre. Doblando: giro 360. Con freno: mortal.</dd><dt>Velocidad</dt><dd>Se agarra sola: tú preocúpate de doblar y frenar.</dd><dt>Con los dedos</dt><dd>Usa las flechas con el pulgar izquierdo: mientras más a la orilla, más dobla. Arriba, en plena carrera, el botón cambia entre dedos e inclinar.</dd><dt class="ios">En iPhone</dt><dd class="ios">Para jugar a pantalla completa: Compartir y luego Agregar a inicio.</dd></dl></div>
+  <div class="cols cel"><dl><dt>Doblar</dt><dd>Pulgar izquierdo para la izquierda, pulgar derecho para la derecha. Un toque corto corrige; mantenido, dobla a fondo.</dd><dt>Inclinar</dt><dd>El botón redondo amarillo, arriba, cambia a doblar inclinando el teléfono. Como lo tengas al tocarlo, eso queda como derecho.</dd><dt>Freno</dt><dd>Hay uno en cada lado, los dos hacen lo mismo. Freno más doblar es derrape. Ojo que se calienta.</dd></dl><dl><dt>Salto</dt><dd>Un toque.</dd><dt>Pirueta</dt><dd>En el aire. Sola: sin manos o agarre. Doblando: giro 360. Con freno: mortal.</dd><dt>¡Dale!</dt><dd>Gasta la adrenalina en un empujón.</dd><dt>Velocidad</dt><dd>Se agarra sola: tú preocúpate de doblar y frenar.</dd><dt class="ios">En iPhone</dt><dd class="ios">Para jugar a pantalla completa: Compartir y luego Agregar a inicio.</dd></dl></div>
   <div class="cols tec"><dl><dt>W o ↑</dt><dd>Empujar, pedalear, patinar o remar. Ya lanzado, te agachas y cortas el viento, pero doblas menos.</dd><dt>A D o ← →</dt><dd>Doblar. Si no doblas, la curva te bota para afuera.</dd><dt>Control, S o ↓</dt><dd>Frenar. Freno más doblar es derrape. Ojo que el freno se calienta.</dd><dt>Espacio</dt><dd>Saltar.</dd><dt>X</dt><dd>Pirueta en el aire. Sola: sin manos o agarre. Con W: superman, águila o kickflip, según el vehículo. Doblando: giro 360. Con freno: mortal.</dd></dl><dl><dt>Shift</dt><dd>Gastar la adrenalina en un empujón.</dd><dt>C</dt><dd>Cambiar de cámara: primera persona, atrás o a ras del suelo.</dd><dt>R</dt><dd>Volver a la pista.</dd><dt>M</dt><dd>Quitar o poner la música.</dd><dt>P o Esc</dt><dd>Pausa.</dd></dl></div>
   <p>La adrenalina se carga pasando al filo de autos y vecinas, derrapando y saltando. Pegarte atrás de un rival te da rebufo. Las cajas, tachos y conos vuelan si los chocas: te desestabilizan, y también al que le caigan encima.</p></section>
 
 <section id="creditos" class="pant hoja"><header><button class="tx" data-ir="volver">← Volver</button><h2>Créditos</h2></header>
   <p>Inspirado en las carreras de descenso urbano y en los carretones de los cerros de Valparaíso. Juego no oficial, sin afiliación con ninguna marca ni carrera. Las bajadas y sus nombres son inventados.</p>
-  <p><b>Hecho con</b> three.js (MIT). <b>Texturas y cielos</b> CC0 de ambientCG y Poly Haven. <b>Personas</b> con cuerpos, ropa y pelo CC0 de MakeHuman. <b>Perro y gato</b> CC0 publicados en OpenGameArt. <b>Letras</b> Anton y Barlow Condensed (OFL).</p><p>Murales, letreros, carretón, bici, rollers, patineta, autos, micro, casas, cerros, música y sonidos: originales de este juego.</p></section>
+  <p><b>Hecho con</b> three.js (MIT). <b>Texturas y cielos</b> CC0 de ambientCG y Poly Haven. <b>Personas</b> con cuerpos, ropa y pelo CC0 de MakeHuman. <b>Perro y gato</b> CC0 publicados en OpenGameArt. <b>Letras</b> Anton, Kanit y Barlow Condensed (OFL).</p><p>Murales, letreros, carretón, bici, rollers, patineta, autos, micro, casas, cerros, música y sonidos: originales de este juego.</p></section>
 
 <section id="hud" class="pant" aria-live="off">
   <div id="arriba"><div id="pos"><b>6º</b><small>de 6</small></div><div class="num"><b id="tiempo">0:00.00</b><small><span id="puntos">0</span> pts · <span id="tuercas">0</span> tuercas</small></div></div>
   <div id="mapa"></div><div id="lugar"></div><div id="truco"></div><div id="grito"></div><div id="aviso" role="status"></div><div id="cuenta"></div>
   <div id="abajo"><div class="vel"><b id="vel">0</b><small>km/h</small></div><div class="bar adre"><i id="adre"></i><small>Adrenalina</small></div><div class="bar cal"><i id="calor"></i><small>Freno</small></div></div>
-  <div id="nivel"><i id="niv"></i></div><div id="zona"></div><div id="mando"><i></i></div><div id="pad"><i></i><i></i></div>
-  <div id="tacto"><button id="tfreno">Freno</button><button id="tsalto">Salto</button><button id="ttruco">Pirueta</button><button id="tturbo">¡Dale!</button></div>
-  <div id="esq"><button class="movil" id="bmodo"></button><button class="bmus" id="bmus"></button><button id="bcam" aria-label="Cambiar cámara">Cámara</button><button id="bpausa" aria-label="Pausa">Pausa</button></div>
+  <div id="nivel"><i id="niv"></i></div>  <div id="tacto"><button data-k="izq" class="gr1 iz" aria-label="Doblar a la izquierda"></button><button data-k="freno" class="fre iz" aria-label="Freno"></button><button data-k="truco" class="med iz" aria-label="Pirueta"></button><button data-k="der" class="gr1 de" aria-label="Doblar a la derecha"></button><button data-k="freno" class="fre de" aria-label="Freno"></button><button data-k="turbo" class="med de" aria-label="¡Dale!"></button><button data-k="salto" class="med de alt" aria-label="Salto"></button></div>
+  <div id="esq"><button class="movil" id="bmodo"></button><button class="bmus" id="bmus"></button><button id="bcam" aria-label="Cambiar cámara"></button><button id="bpausa" aria-label="Pausa"></button></div>
 </section>
 <section id="pausa" class="pant"><h2>En pausa</h2><nav><button class="gr" id="bseguir" data-foco>Seguir</button><button class="gr movil" id="bcentra">Centrar la inclinación</button><button class="gr movil" id="bman">Doblar con el pulgar</button><button class="gr" id="bpista">Volver a la pista</button><button class="gr bmus"></button><button class="gr" id="breini">Empezar de nuevo</button><button class="gr" data-ir="menu">Salir al menú</button></nav><p id="npausa" class="nota"></p></section>
 <section id="nrec" class="pant"><form id="fnrec"><p class="ojo" id="nrsub"></p><h2 id="nrtit">¡Nuevo récord!</h2><ul id="nrque"></ul><label for="nomrec">Pon tu nombre</label><div class="fila"><input id="nomrec" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><button class="btn" type="submit">Guardar</button></div></form></section>

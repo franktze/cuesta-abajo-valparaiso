@@ -1,4 +1,5 @@
 // El juego: carrera, cámaras, vida de la calle, modos y pantallas
+import { dobla } from './mando.js';
 import * as THREE from 'three';
 import { Motor, Particulas, CALIDADES, HORAS } from './motor.js';
 import { trazar, DIFS, semillasCopa } from './ruta.js';
@@ -22,7 +23,7 @@ const $ = id => document.getElementById(id), V = (...a) => new THREE.Vector3(...
 const tactil = matchMedia('(pointer: coarse)').matches;
 const CERO = () => Object.fromEntries(PIEZAS.map(p => [p[0], 0]));
 const CLAVE = 'carreton_v1';
-const guarda = { plata: 0, taller: {}, veh: 'carreton', dif: 'brava', hora: 'dorada', cal: tactil ? 'baja' : 'media', mus: .6, sfx: .8, sens: 1, camara: 0, mejor: {}, carreras: 0, ganadas: 0, mb: 1, man: 'incl', incl: 1, vib: 1, esc: 0 };
+const guarda = { plata: 0, taller: {}, veh: 'carreton', dif: 'brava', hora: 'dorada', cal: tactil ? 'baja' : 'media', mus: .6, sfx: .8, sens: 1, camara: 0, mejor: {}, carreras: 0, ganadas: 0, mb: 1, man: 'dedo', incl: 1, vib: 1, esc: 0 };
 try { Object.assign(guarda, JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch (e) { }
 for (const k in VEHICULOS) guarda.taller[k] = { ...CERO(), ...guarda.taller[k] }; if (!VEHICULOS[guarda.veh]) guarda.veh = 'carreton';
 export const salvar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(guarda)); } catch (e) { } };
@@ -189,7 +190,7 @@ function eventos() {
 }
 function paso(dt) {
   const corre = J.estado === 'carrera'; if (J.tEsc > 0) { J.tEsc -= dt; if (J.tEsc <= 0) J.esc = 1; } const d = dt * J.esc;
-  if (J.estado === 'cuenta') { inclina.mide(dt); const a = Math.ceil(tCuenta); tCuenta -= dt; const b = Math.ceil(tCuenta); if (b !== a) { if (b > 0 && b < 4) { ui.cuenta(b); audio.sfx.beep(0); } if (b === 3 && tactil && guarda.carreras < 4) ui.aviso(J.conInclina() ? 'Inclina el teléfono para doblar' : 'Dobla con las flechas de la izquierda'); if (b <= 0) { inclina.centra(); ui.cuenta('¡DALE!'); audio.sfx.beep(1); audio.sfx.roar(1); J.estado = 'carrera'; corr.forEach(c => { c.est = 'corre'; }); J.t0 = 0; audio.music('race'); } } }
+  dobla(tac, dt); if (J.estado === 'cuenta') { inclina.mide(dt); const a = Math.ceil(tCuenta); tCuenta -= dt; const b = Math.ceil(tCuenta); if (b !== a) { if (b > 0 && b < 4) { ui.cuenta(b); audio.sfx.beep(0); } if (b === 3 && tactil && guarda.carreras < 4) ui.aviso(J.conInclina() ? 'Inclina el teléfono para doblar' : 'Dobla con los pulgares: izquierda y derecha'); if (b <= 0) { inclina.centra(); ui.cuenta('¡DALE!'); audio.sfx.beep(1); audio.sfx.roar(1); J.estado = 'carrera'; corr.forEach(c => { c.est = 'corre'; }); J.t0 = 0; audio.music('race'); } } }
   if (J.estado !== 'pausa') {
     if (corre || J.atrae || J.estado === 'llegada') {
       const E = corre && !J.auto ? lee() : null; corr.forEach((c, i) => { if (c.est === 'espera') return; let e = i === 0 && E ? E : pil[i].piensa(d, [...cosas.filter(o => o.s > c.s - 2 && o.s < c.s + 45 && !o.vuela && !o.dy), ...traf], corr); if (c.fin) { const f = c.lug || (c.lug = estaciona(c, i)), d = f.s - c.s; pil[i].fijo = f.u; const m = Math.sqrt(13 * Math.max(0, d) + .5); e = { dir: e.dir, freno: c.v > m * .97 ? 1 : 0, gas: c.v < Math.min(6.5, m * .7) && d > 1 ? 1 : 0 }; c.inv = 9; if (c.v > m) { const k = m / c.v; c.vs *= k; c.vu *= k; } if (d < .9 && !c.aire) { c.para = 1; c.vs *= .8; c.vu *= .8; } } if (i && !J.atrae && !c.fin) { const df = c.s - jug.s; c.esc = 1; pil[i].h = (pil[i].h0 ??= pil[i].h) * (df > 40 ? .86 : df > 15 ? .93 : df < -70 ? 1.07 : df < -30 ? 1.035 : 1); } c.frenando = e.freno && c.v > .5; c.rebufo = corr.some(o => o !== c && o.s - c.s > 1 && o.s - c.s < 8 && Math.abs(o.u - c.u) < .8) ? 1 : 0; c.paso(d, e); });
@@ -232,8 +233,8 @@ let tAnt = 0; function bucle(t) { requestAnimationFrame(bucle); if (tactil && t 
 function tam(f) { const w = innerWidth, h = innerHeight, k = w * 1e5 + h + (devicePixelRatio || 1); if (k !== ultimaPx || f) { ultimaPx = k; motor.sinMB = !guarda.mb; motor.tam(w, h); } }
 // ---------- acciones ----------
 J.pausa = p => { if (p && (J.estado === 'carrera' || J.estado === 'cuenta')) { J.antes = J.estado; J.estado = 'pausa'; audio.silenceRide(); audio.duerme(1); ui.ver('pausa'); } else if (!p && J.estado === 'pausa') { J.estado = J.antes; audio.duerme(0); ui.ver('hud'); } };
-J.correr = async o => { audio.init(); audio.duerme(0); document.body.classList.remove('lle'); J.estado = 'carga'; J.atrae = 0; ui.ver('carga'); audio.silenceRide(); await new Promise(r => setTimeout(r, 30)); await preparar(o, p => ui.avance(p, 'Armando la bajada…')); J.tuercas = 0; J.caram = 0; J.t0 = 0; J.nEst = 0; J.estado = 'cuenta'; tCuenta = J.prueba ? .5 : 3.99; ui.cuenta(''); ui.ver('hud'); ui.hud(jug, corr, R, J, corr.length, fant, 1); audio.music('race'); };
-J.menu = async (nuevo) => { audio.duerme(0); audio.silenceRide(); audio.music('menu'); J.copa = null; if (nuevo || !J.atrae) { J.estado = 'carga'; ui.ver('carga'); await new Promise(r => setTimeout(r, 30)); J.atrae = 1; await preparar({ seed: Math.floor(Math.random() * 1e9), dif: 'suave', hora: guarda.hora, modo: 'carrera', veh: guarda.veh, atrae: 1 }, p => ui.avance(p, 'Subiendo el cerro…')); corr.forEach(c => { c.est = 'corre'; c.vs = 3; }); } J.estado = 'menu'; ui.ver('menu'); };
+J.correr = async o => { audio.init(); audio.duerme(0); document.body.classList.remove('lle'); guarda.man = 'dedo'; ui.mando(); J.estado = 'carga'; J.atrae = 0; ui.ver('carga'); audio.silenceRide(); await new Promise(r => setTimeout(r, 30)); await preparar(o, p => ui.avance(p, 'Armando la bajada…')); J.tuercas = 0; J.caram = 0; J.t0 = 0; J.nEst = 0; J.estado = 'cuenta'; tCuenta = J.prueba ? .5 : 3.99; ui.cuenta(''); ui.ver('hud'); ui.hud(jug, corr, R, J, corr.length, fant, 1); audio.music('race'); };
+J.menu = async (nuevo) => { audio.duerme(0); audio.silenceRide(); audio.music('menu'); J.copa = null; if (nuevo || !J.atrae) { J.estado = 'carga'; ui.ver('carga'); await new Promise(r => setTimeout(r, 30)); J.atrae = 1; await preparar({ seed: Math.floor(Math.random() * 1e9), dif: 'suave', hora: guarda.hora, modo: 'carrera', veh: guarda.veh, atrae: 1 }, p => ui.avance(p, 'Subiendo el cerro…')); corr.forEach(c => { c.est = 'corre'; c.vs = 3; }); } if (J.cine) { const c = J.cine; J.cine = null; await c.listo(); } J.estado = 'menu'; ui.ver('menu'); };
 J.calidad = async id => { guarda.cal = id; guarda.esc = 0; salvar(); motor.escala = tactil ? .72 : 1; const px = motor.q.tex; motor.calidad(id); if (motor.q.tex !== px) { await cargarTexturas(motor.q.tex, id === 'alta' ? 12 : 6, () => { }); } };
 // efectos en prueba: cada uno se apaga solo y se puede medir en el equipo de quien juega
 J.musica = () => { guarda.mudo = guarda.mudo ? 0 : 1; if (!guarda.mudo && guarda.mus < .05) guarda.mus = .6; salvar(); audio.init(); J.volumen(); ui.musica(); };
@@ -247,7 +248,7 @@ $('lienzo').addEventListener('webglcontextlost', e => { e.preventDefault(); J.pa
 // ---------- arranque ----------
 (async () => {
   try {
-    motor.calidad(guarda.cal in CALIDADES ? guarda.cal : 'media'); J.volumen(); ui.iniciar(J); ui.ver('carga'); const maxA = motor.r.capabilities.getMaxAnisotropy(); let a = 0; const av = (p, k) => { a = Math.max(a, p); ui.avance(a, k); };
+    motor.calidad(guarda.cal in CALIDADES ? guarda.cal : 'media'); J.volumen(); ui.iniciar(J); ui.ver('carga'); const pide = new URLSearchParams(location.search).has('intro'); if (!J.prueba || pide) J.cine = ui.cine(); const maxA = motor.r.capabilities.getMaxAnisotropy(); let a = 0; const av = (p, k) => { a = Math.max(a, p); ui.avance(a, k); };
     await document.fonts.load('40px Anton').catch(() => { }); await Promise.all([cargarTexturas(motor.q.tex, Math.min(maxA, motor.qid === 'alta' ? 12 : 6), p => av(p * .6, 'Acarreando adoquines y latas…')), cargarMurales(), cargarGente(motor.qid === 'baja' ? 512 : 1024), VE.cargarModelos()]); av(.7, 'Juntando a la gente…'); requestAnimationFrame(bucle); J.listo = 1; if (J.prueba) { J.estado = 'nada'; return; } await J.menu(1);
   } catch (e) { console.error(e); ui.error(e); }
 })();

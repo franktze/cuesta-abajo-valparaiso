@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { azar, clamp, lerp, suave, ruido, fbm, lin, M, Malla, TAU } from './base.js';
 import { casa, ropa, hoja, planta, VERDES, colorCasa } from './casas.js';
-import { crearMat, MUR, pintarCalles } from './material.js';
+import { crearMat, MUR, pintarCalles, mural as muralDe, barajarMurales } from './material.js';
 import { ANGOSTO } from './ruta.js';
 import { vistas } from './vistas.js';
 import { paseo, botes, ANCHO } from './paseo.js';
 import { barrio, pistaOcupada, Terrenos } from './barrio.js';
 const UP = [0, 1, 0], B1 = [1, 1, 1], AZUL = lin('#2f6fc4'), OSC = lin('#24221f'), GR = lin('#85827b'), LARGO = 45;
 export async function crearMundo(R, csm, q, avance) {
+  barajarMurales();
   const r = azar(R.seed + 7), raiz = new THREE.Group(), mat = crearMat(csm), matD = crearMat(csm, { doble: 1 }), nT = Math.ceil((R.L + 1) / LARGO), Gs = [], Hs = []; for (let i = 0; i < nT; i++) { Gs.push(new Malla(16384)); Hs.push(new Malla(4096)); }
   const G = s => Gs[clamp(Math.floor(s / LARGO), 0, nT - 1)], H = s => Hs[clamp(Math.floor(s / LARGO), 0, nT - 1)];
   const ejes = s => { const h = R.rum(s), g = R.pend(s), l = Math.hypot(1, g); return { R: [Math.cos(h), 0, Math.sin(h)], F: [Math.sin(h) / l, -g / l, -Math.cos(h) / l], N: [Math.sin(h) * g / l, 1 / l, -Math.cos(h) * g / l], P: [Math.sin(h), 0, -Math.cos(h)] }; };
@@ -97,7 +98,7 @@ export async function crearMundo(R, csm, q, avance) {
         // casas de la calle que cruza: las del frente hacen esquina con la boca
         const linea = (s, dir, u0, hondo) => { let u = u0, k = 0; while (u < fondo - 3) { const w = Math.min(r.en(5.6, 8), fondo - u), x0 = pt(s, L * u), x1 = pt(s, L * (u + w)); let A = L > 0 ? x0 : x1, B = L > 0 ? x1 : x0; if (dir > 0) [A, B] = [B, A]; const ww = Math.hypot(A[0] - B[0], A[2] - B[2]), E = [(B[0] - A[0]) / ww, 0, (B[2] - A[2]) / ww], n = [-E[2], 0, E[0]]; const ps = caben(A, B, n, 6, k ? r.ent(1, 3) : r.ent(2, 3)); let prof = 6; const pisa = d => [0, .5, 1].some(x => enPista(A[0] + E[0] * ww * x - n[0] * d, A[2] + E[2] * ww * x - n[2] * d, mid)); while (prof > 1.9 && (pisa(prof) || pisa(prof / 2))) prof -= .9; if (prof <= 1.9) { u += w; k++; continue; } if (ps > 0 || !k) casaT(g, r, { A, B, n, ya: A[1], yb: B[1], prof, pisos: Math.max(1, ps), angosto: false, mural: !k && r.si(.3), hondo: k ? 1 : hondo }); else baranda(g, A, B, n); u += w; k++; } };
         linea(b0, -1, bN ? R.hw(q.b + .1) + .06 : R.hw(q.b + .1) + R.sw(q.b + .1), bN ? 5 : 2.5); linea(a0, 1, aN ? R.hw(q.a - .1) + .06 : R.hw(q.a - .1) + R.sw(q.a - .1) + 7.3, 1);
-        if (!bN) { const u = L * (R.hw(q.b + .1) + R.sw(q.b + .1) - .02), p = pt(q.b + .5, u, .9), z = pt(q.b + 5.4, u, 0), v = [z[0], p[1], z[2]], up = p => [p[0], p[1] + 2.3, p[2]], c = L > 0 ? [v, p, up(p), up(v)] : [p, v, up(v), up(p)]; g.q(...c, M.mural + r.ent(0, 5), B1, { uv: [.01, .98, .99, .98, .99, .02, .01, .02] }); }
+        if (!bN) { const u = L * (R.hw(q.b + .1) + R.sw(q.b + .1) - .02), p = pt(q.b + .5, u, .9), z = pt(q.b + 5.4, u, 0), v = [z[0], p[1], z[2]], up = p => [p[0], p[1] + 2.3, p[2]], c = L > 0 ? [v, p, up(p), up(v)] : [p, v, up(v), up(p)]; g.q(...c, M.mural + muralDe(r), B1, { uv: [.01, .98, .99, .98, .99, .02, .01, .02] }); }
         { const x0 = pt(b0 + 1.5, L * (fondo + .3)), x1 = pt(a0 - 1.5, L * (fondo + .3)), A = L > 0 ? x0 : x1, B = L > 0 ? x1 : x0, ww = Math.hypot(A[0] - B[0], A[2] - B[2]), E = [(B[0] - A[0]) / ww, 0, (B[2] - A[2]) / ww]; const n = [-E[2], 0, E[0]], ps = caben(A, B, n, 4, 3); if (ps > 0) casaT(g, r, { A, B, n, ya: A[1], yb: B[1], prof: 4, pisos: ps, angosto: true }); else baranda(g, A, B, n); }
         for (let s = q.a + .5; s < q.b - 2.4; s += 2.2) valla(g, s, L);
       }
@@ -127,7 +128,7 @@ export async function crearMundo(R, csm, q, avance) {
     for (const L of [-1, 1]) for (let k = 0; k < 2; k++) planta(hS, r, P(L * (hw + e + .3 + k * .55), .42, f + dir * .15), .42, 1);
   }
   function muro(g, r, A, B, n, w, mural, prof) { const h = r.en(2.2, 3.2), P = (p, y, d = 0) => [p[0] + n[0] * d, p[1] + y, p[2] + n[2] * d], capa = r.de([M.piedra, M.estucoroto, M.muro, M.calamina]), c = capa === M.calamina ? colorCasa(r) : B1; g.q(P(A, -.3), P(B, -.3), P(B, h), P(A, h), capa, c, { ao: [.5, .5, 1, 1] }); g.q(P(B, -5, -.35), P(A, -5, -.35), P(A, h, -.35), P(B, h, -.35), M.hormigon, B1); g.q(P(A, h), P(B, h), P(B, h, -.35), P(A, h, -.35), M.hormigon, B1); for (const [a, s] of [[A, 0], [B, 1]]) { const t = [P(a, -1, -.35), P(a, -1), P(a, h), P(a, h, -.35)]; s ? g.q(t[1], t[0], t[3], t[2], capa, c) : g.q(...t, capa, c); }
-    if (mural || r.si(.4)) { const mh = h - .5, L = i => [lerp(A[0], B[0], i) + n[0] * .02, lerp(A[1], B[1], i), lerp(A[2], B[2], i) + n[2] * .02], a = L(.06), b = L(.94), y = (p, d) => [p[0], p[1] + d, p[2]]; g.q(y(a, .25), y(b, .25), y(b, mh), y(a, mh), M.mural + r.ent(0, 5), B1, { uv: [.01, .98, .99, .98, .99, .02, .01, .02] }); }
+    if (mural || r.si(.4)) { const mh = h - .5, L = i => [lerp(A[0], B[0], i) + n[0] * .02, lerp(A[1], B[1], i), lerp(A[2], B[2], i) + n[2] * .02], a = L(.06), b = L(.94), y = (p, d) => [p[0], p[1] + d, p[2]]; g.q(y(a, .25), y(b, .25), y(b, mh), y(a, mh), M.mural + muralDe(r), B1, { uv: [.01, .98, .99, .98, .99, .02, .01, .02] }); }
     const hh = Hs[Gs.indexOf(g)]; for (let i = 0; i < 4; i++) { const t = r(); matorral(hh, r, [lerp(A[0], B[0], t) - n[0] * .6, lerp(A[1], B[1], t) + h - .1, lerp(A[2], B[2], t) - n[2] * .6], r.en(.5, .9), r.si(.3)); } }
   function matorral(g, r, p, t, flor) { const c = lin(r.de(['#c2307a', '#d8532a', '#e0b23c'])), n = Math.round(170 * t * q.hojas); for (let k = 0; k < n; k++) { const a = r() * TAU, b = Math.sqrt(r()) * t; hoja(g, r, [p[0] + Math.cos(a) * b, p[1] + r() * t * (1.2 - b / t * .7), p[2] + Math.sin(a) * b], .07 + r() * .07, flor && r.si(.4) ? c : VERDES[k & 3], 120); } }
   // ---------- postes, cables, ropa y faroles ----------

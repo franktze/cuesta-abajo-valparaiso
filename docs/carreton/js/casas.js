@@ -1,6 +1,6 @@
 // Casas porteñas: calamina, tinglado y estuco, ventanas con marco, miradores, balcones, techos de zinc
 import { azar, M, lin, clamp, lerp } from './base.js';
-import { MUR } from './material.js';
+import { MUR, mural } from './material.js';
 const COL = ['#c9553c', '#d8a63a', '#3f7f8f', '#8fc4ae', '#d98ba0', '#d9793a', '#e6dcc4', '#b7c8d2', '#dcc067', '#7fa35c', '#5d6fa3', '#a94a5c', '#e9e2d3', '#4f9a94', '#c98f6b', '#8d6fa0'].map(lin);
 const PUERTA = ['#7a2418', '#1d4a5c', '#2f5a36', '#4a2f1c', '#c7962c', '#6b2b4a', '#e8e0cc'].map(lin), BL = lin('#ece7da'), GR = lin('#7d7a74'), OSC = lin('#2b2723'), B1 = [1, 1, 1];
 const UP = [0, 1, 0];
@@ -38,7 +38,7 @@ export function casa(G, r, f) {
     if (estilo < 2) caja(x, y + vh / 2, d + .025, .022, vh / 2, .022, M.pintura, marco, { sin: 'btd' }); if (estilo > 0) caja(x, y + vh * .62, d + .025, vw / 2, .02, .022, M.pintura, marco, { sin: 'blr' });
   };
   const local = f.pisos > 1 && !f.angosto && !f.mural && r.si(.3), xp = r.ent(0, nv - 1), mirador = !f.angosto && f.pisos > 1 && r.si(.4) ? r.ent(0, nv - 1) : -1, balcon = f.pisos > 1 && r.si(.4) ? r.ent(0, nv - 1) : -1;
-  if (f.mural) { const mh = Math.min(hp * f.pisos - .5, r.en(2.6, 3.4)), mw = Math.min(w - .3, mh * 2.4), x = w / 2; G.q(P(x - mw / 2, y0 + zh + .05, .02), P(x + mw / 2, y0 + zh + .05, .02), P(x + mw / 2, y0 + zh + mh, .02), P(x - mw / 2, y0 + zh + mh, .02), M.mural + r.ent(0, 5), B1, { uv: [.01, .98, .99, .98, .99, .02, .01, .02], ao: [.8, .8, 1, 1] }); }
+  if (f.mural) { const mh = Math.min(hp * f.pisos - .5, r.en(2.6, 3.4)), mw = Math.min(w - .3, mh * 2.4), x = w / 2; G.q(P(x - mw / 2, y0 + zh + .05, .02), P(x + mw / 2, y0 + zh + .05, .02), P(x + mw / 2, y0 + zh + mh, .02), P(x - mw / 2, y0 + zh + mh, .02), M.mural + mural(r), B1, { uv: [.01, .98, .99, .98, .99, .02, .01, .02], ao: [.8, .8, 1, 1] }); }
   for (let p = 0; p < f.pisos; p++) for (let i = 0; i < nv; i++) {
     const x = pa * (i + .5), yb = y0 + p * hp;
     if (f.mural && p < 2 && yb < y0 + zh + 3) continue;
@@ -56,7 +56,7 @@ export function casa(G, r, f) {
   }
   // ropa tendida en la fachada, rayados, medidores y buganvilias
   if (f.pisos > 1 && r.si(.4)) ropa(G, r, P(.4, mid + .55, .42), P(w - .4, mid + .55, .42), [E[0], 0, E[2]], .8);
-  if (r.si(.35) && !f.mural) { const k = r.ent(0, 3), gw = Math.min(w * .7, r.en(1.6, 2.6)), x = r.en(gw / 2 + .1, w - gw / 2 - .1), y = y0 - .05, u = (k % 2) * .5, v = (k >> 1) * .5; G.q(P(x - gw / 2, y, .062), P(x + gw / 2, y, .062), P(x + gw / 2, y + gw * .62, .062), P(x - gw / 2, y + gw * .62, .062), M.mural + MUR.rayados, B1, { uv: [u, v + .4, u + .5, v + .4, u + .5, v + .1, u, v + .1] }); }
+  if (r.si(.35) && !f.mural) { const kk = r.ent(0, 7), k = kk % 4, gw = Math.min(w * .7, r.en(1.6, 2.6)), x = r.en(gw / 2 + .1, w - gw / 2 - .1), y = y0 - .05, u = (k % 2) * .5, v = (k >> 1) * .5; G.q(P(x - gw / 2, y, .062), P(x + gw / 2, y, .062), P(x + gw / 2, y + gw * .62, .062), P(x - gw / 2, y + gw * .62, .062), M.mural + (kk > 3 ? MUR.rayados2 : MUR.rayados), B1, { uv: [u, v + .4, u + .5, v + .4, u + .5, v + .1, u, v + .1] }); }
   if (r.si(.4)) { const x = r.en(.3, w - .3); caja(x, Math.max(y0, suelo(x)) + 1.5, .08, .16, .22, .08, M.metalviejo, B1); G.tubo(P(x, Math.max(y0, suelo(x)) + 1.7, .06), P(x, H - .1, .06), .014, M.goma, OSC, 4); }
   if (r.si(.16)) { const x = r.en(.8, w - .8), c = lin(r.de(['#c2307a', '#d8532a', '#b03a8a'])); for (let k = 0; k < 420; k++) { const y = lerp(suelo(x) + .3, H - .4, Math.pow(r(), .7)), a = (y - y0) / (H - y0); hoja(G, r, P(x + (r() + r() - 1) * (.35 + a * 1.25), y, .06 + r() * .32), .055 + r() * .05, r.si(.6) ? c : VERDES[k % 4], 110); } G.tubo(P(x, suelo(x), .12), P(x + .2, H - .8, .1), .04, M.tablavieja, B1, 5); }
 }
