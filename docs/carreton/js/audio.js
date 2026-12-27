@@ -220,9 +220,11 @@ const AudioSys = (() => {
       stepIdx++;
     }
   }
+  // en la toma de cine la música se va al fondo y queda el viento con el mar
+  function cine(on) { if (!ac) return; musicBus.gain.setTargetAtTime(0.3 * musVol * (on ? .3 : 1), ac.currentTime, on ? .15 : .3); if (on && ok()) { const t = ac.currentTime; noiseHit(t, 520, .5, .3, 3.2); noiseHit(t + .9, 340, .6, .26, 2.8); } }
   function music(m) { if (mode === m) return; mode = m; stepIdx = 0; if (ac) nextT = ac.currentTime + 0.08; }
   // callado del todo mientras no se juega (ahorra batería)
   function duerme(si) { if (ac) (si ? ac.suspend() : ac.resume()).catch(() => { }); }
-  return { init, duerme, setMuted, setVolume, setMusicVolume, setSfxVolume, updateRide, silenceRide, sfx, music, get ready() { return ok(); } };
+  return { init, duerme, setMuted, setVolume, setMusicVolume, setSfxVolume, updateRide, silenceRide, sfx, music, cine, get ready() { return ok(); } };
 })();
 export default AudioSys;
