@@ -4,6 +4,7 @@ import { azar, clamp, lerp, suave, ruido, fbm, lin, M, Malla, TAU } from './base
 import { casa, ropa, hoja, planta, VERDES, colorCasa } from './casas.js';
 import { crearMat, MUR, pintarCalles, mural as muralDe, barajarMurales } from './material.js';
 import { ANGOSTO } from './ruta.js';
+import { techos } from './techos.js';
 import { vistas } from './vistas.js';
 import { paseo, botes, ANCHO } from './paseo.js';
 import { barrio, pistaOcupada, Terrenos } from './barrio.js';
@@ -34,7 +35,7 @@ export async function crearMundo(R, csm, q, avance) {
     // vereda y solera
     if (R.sw(a) > .25 && R.sw(b) > .25) for (const L of [-1, 1]) { const s0 = R.swl(a, L), s1 = R.swl(b, L), hw0 = R.lim(a, L), hw1 = R.lim(b, L); if (s0 < .3 || s1 < .3) continue; const y = .13, A = pt(a, L * hw0, -.05), B = pt(b, L * hw1, -.05), A1 = pt(a, L * hw0, y), B1_ = pt(b, L * hw1, y), A2 = pt(a, L * (hw0 + s0 + (s0 < R.sw(a) ? .2 : .4)), y), B2 = pt(b, L * (hw1 + s1 + (s1 < R.sw(b) ? .2 : .4)), y); if (q.lado === L) { A2[1] -= .02; } if (L > 0) { g.q(B, A, A1, B1_, M.hormigon, [.9, .9, .88], { ao: [.6, .6, 1, 1] }); g.q(A1, A2, B2, B1_, M.vereda, B1, { ao: [1, .55, .55, 1] }); } else { g.q(A, B, B1_, A1, M.hormigon, [.9, .9, .88], { ao: [.6, .6, 1, 1] }); g.q(A2, A1, B1_, B2, M.vereda, B1, { ao: [.55, 1, 1, .55] }); } }
     if ((q.t === 'avenida' || ((q.t === 'calle' || q.t === 'bajada' || q.hor && a > q.fa + 9 && a < q.fb - 9) && piso !== M.adoquin)) && (i % 5) < 3) g.q(pt(a, -.08, .012), pt(a, .08, .012), pt(b, .08, .012), pt(b, -.08, .012), M.pintura, [.75, .7, .55]);
-  } }; losas(filas); for (const k of R.ramas) { const f = []; for (let t = 0; t < k.D; t += 1) f.push(k.s0 + t); f.push(k.s0 + k.D - .001); losas(f); }
+  } }; losas(filas); const RE = R.ramas.filter(k => !k.techo), RT = R.ramas.filter(k => k.techo); for (const k of RE) { const f = []; for (let t = 0; t < k.D; t += 1) f.push(k.s0 + t); f.push(k.s0 + k.D - .001); losas(f); }
   // escalones
   for (const q of R.tramos) if (q.t === 'escalera' || q.t === 'codo') {
     const p = .38; for (let s = q.a; s < q.b; s += p) { if (Math.abs(R.pend(s + p / 2)) <= .17) continue; const g = G(s), hw = R.hw(s) + .02, y = R.base(s + p / 2), y1 = R.base(s + p * 1.5), c = (Math.floor(s / p) % 9) ? B1 : [1.0, .82, .45]; const A = pt(s, -hw), B = pt(s, hw), C = pt(s + p, hw), D = pt(s + p, -hw); A[1] = B[1] = C[1] = D[1] = y; g.q(A, B, C, D, M.hormigon, B1, { uv: [0, s / 3, hw * 2 / 3, s / 3, hw * 2 / 3, (s + p) / 3, 0, (s + p) / 3], ao: [.62, .62, 1, 1] }); const E = C.slice(), F = D.slice(); E[1] = F[1] = y1 - .02; const N1 = C.slice(), N2 = D.slice(); N1[1] = N2[1] = y - .045; g.q(N2, N1, C, D, M.hormigon, c); g.q(F, E, N1, N2, M.hormigon, [.75, .75, .75], { ao: [.6, .6, .95, .95] }); }
@@ -72,7 +73,7 @@ export async function crearMundo(R, csm, q, avance) {
     }
   };
   for (const L of [-1, 1]) hilera(L, -5, sP, [...cortes, ...saltar.map(x => x[0]), sP, ...R.ramas.flatMap(k => L === k.E ? [k.a, k.m1, k.m2, k.b] : [])].sort((a, b) => a - b));
-  for (const k of R.ramas) { const e = k.s0 + k.D; hilera(k.E, k.s0 + .4, e - .4, [e - .4]); hilera(-k.E, k.s0 + k.t1, k.s0 + k.t2, [k.s0 + k.t2]); cunas(k); }
+  for (const k of RE) { const e = k.s0 + k.D; hilera(k.E, k.s0 + .4, e - .4, [e - .4]); hilera(-k.E, k.s0 + k.t1, k.s0 + k.t2, [k.s0 + k.t2]); cunas(k); }
   // la cuña entre la calle y la escalera: muro bajo del lado de la escalera, tierra y plantas al medio
   function cunas(k) {
     const E = k.E, al = (x, z) => clamp((x - k.X[0]) * Math.sin(k.h) - (z - k.Z[0]) * Math.cos(k.h), 0, k.D);
@@ -133,7 +134,8 @@ export async function crearMundo(R, csm, q, avance) {
       if (!aN || !bN) { const s = q.entra ? q.a + .9 : q.b - .9, u = R.hw(s) + .55, L = r.signo(), p = pt(s, L * u, 0), n = idx((q.entra ? q.desde : q.hacia).n, 0), { R: X, P: F } = ejes(s); g.tubo(p, [p[0], p[1] + 3, p[2]], .035, M.metal, GR, 7); const y = 2.55, e = i => [p[0] + X[0] * i, p[1] + y, p[2] + X[2] * i]; letrero(g, [e(-.75)[0] - F[0] * .04, e(0)[1], e(-.75)[2] - F[2] * .04], [e(.75)[0] - F[0] * .04, e(0)[1], e(.75)[2] - F[2] * .04], .3, n); g.caja([p[0], p[1] + y + .15, p[2]], X, UP, F, .77, .17, .02, M.pintura, OSC); }
       void yM;
     }
-    for (const k of R.ramas) { const q = k.q, g = G(k.a), h = H(k.a); boca(g, h, { s: k.s0 + .37, hw: k.hw, entra: 1, q: { hacia: k.sec, desde: q }, sin: -k.E }, idx, letrero); boca(G(k.b), H(k.b), { s: k.s0 + k.D - .37, hw: k.hw, entra: 0, q: { hacia: q, desde: k.sec }, sin: -k.E }, idx, letrero);
+    for (const k of RT) { techos(k, { R, G, H, pt, r, matorral, letrero, idx, lamparas }); for (const s of [k.a - 8, k.a - 6.2, k.a - 4.4]) for (const L of [-1, 1]) { const p = [pt(s, k.u, .013), pt(s - .75, k.u + L * .7, .013), pt(s - .2, k.u + L * .7, .013), pt(s + .55, k.u, .013)]; L > 0 ? G(s).q(...p, M.pintura, [.9, .56, .06]) : G(s).q(p[3], p[2], p[1], p[0], M.pintura, [.9, .56, .06]); } }
+    for (const k of RE) { const q = k.q, g = G(k.a), h = H(k.a); boca(g, h, { s: k.s0 + .37, hw: k.hw, entra: 1, q: { hacia: k.sec, desde: q }, sin: -k.E }, idx, letrero); boca(G(k.b), H(k.b), { s: k.s0 + k.D - .37, hw: k.hw, entra: 0, q: { hacia: q, desde: k.sec }, sin: -k.E }, idx, letrero);
       for (const [u, c, w] of [[k.u, [.9, .56, .06], .8], [-k.E * 2.4, [.78, .77, .72], 1]]) for (const s of [k.a - 8, k.a - 6.2, k.a - 4.4]) for (const L of [-1, 1]) { const p = [pt(s, u, .013), pt(s - .75, u + L * w, .013), pt(s - .2, u + L * w, .013), pt(s + .55, u, .013)]; L > 0 ? g.q(...p, M.pintura, c) : g.q(p[3], p[2], p[1], p[0], M.pintura, c); }
       { const s = k.a + 3.2, u = k.E * (R.lim(s, k.E) + .15), p = pt(s, u, 0), { R: X, P: F } = ejes(k.a), n = idx(q.n, 0), y = 2.5, e = (i, d) => [p[0] + X[0] * i + F[0] * d, p[1] + y, p[2] + X[2] * i + F[2] * d]; g.tubo(p, [p[0], p[1] + 3, p[2]], .035, M.metal, GR, 7); letrero(g, e(-.8, -.04), e(.8, -.04), .32, n); g.caja([p[0], p[1] + y + .16, p[2]], X, UP, F, .82, .18, .02, M.pintura, OSC); } }
     R.letreros = nom.length; pintarCalles(nom);

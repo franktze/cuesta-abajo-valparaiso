@@ -8,6 +8,7 @@ export const CALIDADES = {
   alta: { n: 'Alta', ref: 1, tex: 1024, casc: 3, som: 2048, lejos: 150, ms: 4, ao: 1, vol: 16, mb: 1, hojas: 1, casitas: 11, arboles: 70, gente: 1, px: 1.5 },
   media: { n: 'Media', tex: 512, casc: 2, som: 2048, lejos: 95, ms: 4, ao: 1, vol: 9, mb: 1, hojas: .7, casitas: 13, arboles: 45, gente: .7, px: 1.25 },
   baja: { n: 'Liviana', alt: 1, tex: 512, casc: 2, som: 1024, lejos: 60, ms: 2, ao: 0, vol: 0, mb: 0, hojas: .4, casitas: 17, arboles: 20, gente: .4, px: 1 } };
+export const NIVEL = [{ n: 'Automática', c: 'Auto', top: 1, ahorro: 0 }, { n: 'Media', c: 'Media', top: .7, ahorro: 0 }, { n: 'Baja', c: 'Baja', top: .5, liv: 1, ahorro: 1 }, { n: 'Mínima', c: 'Mínima', top: .36, liv: 1, ahorro: 2 }];
 export const HORAS = {
   tarde: { n: 'Tarde de sol', az: [.8, -.5], el: 44, sol: [1, .93, .82], fs: 4.4, amb: 1.75, exp: .92, nie: .0022, hn: 30, cn: [.62, .74, .9], cs: [1, .9, .72], vol: .25, luces: 0, moj: 0, sat: 1.08 },
   dorada: { n: 'Hora dorada', az: [-.42, -.9], el: 15, sol: [1, .6, .29], fs: 5.6, amb: 1.45, exp: .74, nie: .0026, hn: 24, cn: [.42, .37, .4], cs: [.95, .5, .22], vol: .42, vCie: .3, luces: .22, moj: 0, sat: 1.1 },
@@ -23,6 +24,9 @@ export class Motor {
     this.pvAnt = new THREE.Matrix4(); this.fx = { golpe: 0, vel: 0, adre: 0, mojado: 0 }; this.cielos = {}; this.part = new THREE.Scene();
   }
   calidad(id) { this.q = CALIDADES[id]; this.qid = id; }
+  // la gráfica en plena carrera: cada nivel pone un techo a la resolución y apaga efectos, sin volver a cargar nada
+  nivel(n) { const N = NIVEL[n] || NIVEL[0], antes = this.niv || NIVEL[0]; this.niv = N; this.techo = this.tT = this.quieto = this.sinM = this.msA = this.tE = 0; this.ms = 0; this.ahorro = N.ahorro; this.escala = n ? N.top : antes === N ? this.escala : this.movil ? .72 : 1; if (this.W0) this._rts(); }
+  _efectos() { const q = this.q, n = this.niv || NIVEL[0]; return n.liv ? { ...q, ao: 0, vol: 0, mb: 0, ref: 0 } : q; }
   escena() { // escena nueva para cada carrera
     if (this.csm) { this.csm.lights.forEach(l => l.shadow.map && l.shadow.map.dispose()); this.csm.remove(); }
     if (this.s) this.s.traverse(o => { if (o.geometry && !o.userData.fijo) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
@@ -61,14 +65,14 @@ export class Motor {
   _rts() {
     const W = this.W = Math.max(64, Math.round(this.W0 * this.escala)), H = this.H = Math.max(64, Math.round(this.H0 * this.escala)); for (const k in this.rt || {}) [].concat(this.rt[k]).forEach(t => { t.depthTexture && t.depthTexture.dispose(); t.dispose(); });
     const n = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...o }); const z = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); z.minFilter = z.magFilter = THREE.NearestFilter;
-    this.rt = { s: n(W, H, { depthBuffer: true, samples: this.q.ms, depthTexture: z }), c: n(W, H), m: n(W, H), ao: n(W / 2, H / 2, { type: THREE.UnsignedByteType }), v: n(W / 2, H / 2), b: [] }; let w = W / 2, h = H / 2; for (let i = 0; i < 6; i++) { this.rt.b.push(n(w, h)); w /= 2; h /= 2; }
+    this.rt = { s: n(W, H, { depthBuffer: true, samples: Math.min(this.q.ms, this.niv && this.niv.liv ? 2 : 9), depthTexture: z }), c: n(W, H), m: n(W, H), ao: n(W / 2, H / 2, { type: THREE.UnsignedByteType }), v: n(W / 2, H / 2), b: [] }; let w = W / 2, h = H / 2; for (let i = 0; i < 6; i++) { this.rt.b.push(n(w, h)); w /= 2; h /= 2; }
   }
   ajustar(ms, dt) { // resolución dinámica: sostiene la fluidez
-    this.ms = lerp(this.ms || ms, ms, .05); this.tE = (this.tE || 0) + dt; this.tT = Math.max(0, (this.tT || 0) - dt); if (this.tE < 1.6 || this.fijo) return; const min = this.movil ? .4 : .5; let e = this.escala;
-    if (this.ms > 22) e -= .1; else if (this.ms > 18.5) e -= .05; else if (this.ms < 17.3 && e < 1 && this.tE > 5 && !(this.tT && e + .05 > this.techo)) e += .05; else if (this.ms < 17.3) return;
+    this.ms = lerp(this.ms || ms, ms, .05); this.tE = (this.tE || 0) + dt; this.tT = Math.max(0, (this.tT || 0) - dt); if (this.tE < 1.6 || this.fijo) return; const top = this.niv ? this.niv.top : 1, min = top < 1 ? Math.max(.28, top * .7) : this.movil ? .4 : .5; let e = this.escala;
+    if (this.ms > 22) e -= .1; else if (this.ms > 18.5) e -= .05; else if (this.ms < 17.3 && e < top && this.tE > 5 && !(this.tT && e + .05 > this.techo)) e += .05; else if (this.ms < 17.3) return;
     if (e < this.escala) { this.sinM = this.msA && this.ms > this.msA * .95 ? (this.sinM || 0) + 1 : 0; this.msA = this.ms; if (this.sinM >= 3) { this.sinM = 0; this.msA = 0; this.quieto = 40; e = this.escala + .25; } } // bajar no sirvió (ahorro de batería del sistema): se devuelve la nitidez
     if (this.quieto > 0) { this.quieto -= this.tE; e = Math.max(e, this.escala); }
-    e = clamp(e, min, 1); if (e < this.escala - .01) { this.techo = this.escala - .01; this.tT = 45; } if (Math.abs(e - this.escala) > .01) { this.escala = e; this._rts(); }
+    e = clamp(e, min, top); if (e < this.escala - .01) { this.techo = this.escala - .01; this.tT = 45; } if (Math.abs(e - this.escala) > .01) { this.escala = e; this._rts(); }
     // ni con la resolución mínima alcanza: las sombras se redibujan más a lo lejos en el tiempo
     if (e === min && this.ms > 26) this.ahorro = Math.min(2, (this.ahorro || 0) + 1); this.tE = 0;
   }
@@ -109,7 +113,7 @@ float som(vec3 p){ vec4 c; ${[...Array(nc)].map((_, i) => `c=mS[${i}]*vec4(p,1.)
     const p = [3, 4, 6][Math.min(2, a - 1)], cerca = a < 2 ? n % p !== 0 : a === 2 ? n % 2 === 1 : n % 3 === 1; L.forEach((l, i) => { l.shadow.autoUpdate = false; l.shadow.needsUpdate = i ? n % p === (i > 1 ? 2 : 0) : cerca; }); }
   _pasa(m, rt, limpia = 1) { this.quad.material = m; this.r.setRenderTarget(rt); if (limpia) this.r.clear(true, false, false); this.r.render(this.esc2, this.oc); }
   dibujar(dt) {
-    const { r, rt, mt, q, cam, h, W, H } = this; r.info.reset(); U.uT.value += dt; this.cuadro = (this.cuadro || 0) + 1; cam.updateMatrixWorld(); this.csm.update(); this._sombras(); r.setRenderTarget(rt.s); r.clear(); r.render(this.s, cam); const Z = rt.s.depthTexture;
+    const { r, rt, mt, cam, h, W, H } = this, q = this._efectos(); r.info.reset(); U.uT.value += dt; this.cuadro = (this.cuadro || 0) + 1; cam.updateMatrixWorld(); this.csm.update(); this._sombras(); r.setRenderTarget(rt.s); r.clear(); r.render(this.s, cam); const Z = rt.s.depthTexture;
     if (q.ao) { const u = mt.ao.uniforms; u.tZ.value = Z; u.px.value.set(1 / W, 1 / H); this._pasa(mt.ao, rt.ao); }
     if (q.vol) { const u = mt.vol.uniforms; u.tZ.value = Z; u.sol.value.copy(this.sol); u.nie.value = h.nie * 1.3; u.hn.value = h.hn; u.y0.value = this.yS || 0; u.fr.value = 0; this.csm.lights.forEach((l, i) => { u['s' + i].value = l.shadow.map ? l.shadow.map.texture : null; u.mS.value[i].copy(l.shadow.matrix); }); this._pasa(mt.vol, rt.v); }
     { const u = mt.comp.uniforms; u.tC.value = rt.s.texture; u.tZ.value = Z; u.tA.value = rt.ao.texture; u.tV.value = rt.v.texture; u.px2.value.set(2 / W, 2 / H); u.cAO.value = q.ao; u.zMar.value = this.zMar || 0; u.vCie.value = h.vCie ?? 1; u.moj.value = U.uMojado.value; u.eRef.value = q.ref && !this.sinRef ? 1 : 0; u.cV.value = q.vol ? h.vol : 0; u.sol.value.copy(this.sol); u.cn.value.set(...h.cn); u.cs.value.set(...h.cs); u.cSol.value.set(...h.sol).multiplyScalar(h.fs); u.nie.value = h.nie; u.hn.value = h.hn; u.y0.value = this.yS || 0; this._pasa(mt.comp, rt.c); }
