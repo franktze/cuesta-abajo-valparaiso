@@ -19,7 +19,7 @@ export class Terrenos {
 // Con s0, ignora los 18 m de pista propios de ese punto.
 export function pistaOcupada(R) {
   const C = 6, celdas = new Map();
-  for (let s = 0; s < R.L; s += .5) { const p = R.pt(s, 0, 0, []), w = R.hw(s) + R.sw(s) + (R.sec(s).t === 'peralte' ? 3 : .75), k = Math.floor(p[0] / C) + ',' + Math.floor(p[2] / C); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push([p[0], p[2], w * w + .07, s]); }
+  const tr = [[0, R.L], ...R.ramas.map(k => [k.s0, k.s0 + k.D])]; for (const [a, b] of tr) for (let s = a; s < b; s += .5) { const p = R.pt(s, 0, 0, []), w = R.hw(s) + R.sw(s) + (R.sec(s).t === 'peralte' ? 3 : .75), k = Math.floor(p[0] / C) + ',' + Math.floor(p[2] / C); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push([p[0], p[2], w * w + .07, s]); }
   return (x, z, s0 = -1e3) => { const i = Math.floor(x / C), j = Math.floor(z / C); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const l = celdas.get((i + a) + ',' + (j + b)); if (l) for (const c of l) if (Math.abs(c[3] - s0) > 18 && (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2]) return true; } return false; };
 }
 export function barrio({ R, q, G, H, alto, techo, terr, raiz, matH }) {

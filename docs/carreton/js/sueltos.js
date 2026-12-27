@@ -37,7 +37,7 @@ export class Sueltos {
   paso(dt, s0, corr, traf, vecinas, corre) {
     this.t = (this.t || 0) + dt; const R = this.R;
     for (const q of this.L) {
-      if (q.s < s0 - 60 || q.s > s0 + 170) continue; if (q.vuela) { const n = Math.max(1, Math.ceil(dt / .011)); for (let i = 0; i < n && q.vuela; i++) this._mueve(q, dt / n); }
+      if (R.av(q.s) < s0 - 60 || R.av(q.s) > s0 + 170) continue; if (q.vuela) { const n = Math.max(1, Math.ceil(dt / .011)); for (let i = 0; i < n && q.vuela; i++) this._mueve(q, dt / n); }
       if (!corre) continue; const alto = Math.max(q.e[1], q.rr), ra = q.rr || Math.max(q.e[0], q.e[2]);
       for (const c of corr) {
         if (c.est === 'espera') continue; const ds = q.s - c.s, du = q.u - c.u; if (Math.abs(ds) > c.f.largo + ra || Math.abs(du) > c.f.media + ra - .04) continue; const yb = q.p.y - alto; if (yb > c.y + (c.f.ojo || 1.4) + .12 || q.p.y + alto < c.y + .06) continue; if (this.t - (q.gol.get(c) ?? -9) < .7) continue;
@@ -53,11 +53,11 @@ export class Sueltos {
     const R = this.R, v = q.v, p = q.p, w = q.w; q.t0 += dt; v.y -= 9.81 * dt; const f = Math.exp(-q.T.aire * dt); v.x *= f; v.z *= f; p.addScaledVector(v, dt);
     const wl = w.length(); if (wl > 1e-3) q.q.premultiply(dq.setFromAxisAngle(a.copy(w).divideScalar(wl), wl * dt)).normalize();
     // de vuelta a coordenadas de la calle
-    q.s = clamp(R.cerca(p.x, p.z, q.s)[0], 0, R.L - 1); const o = R.pt(q.s, 0, 0, this._o || (this._o = [])), h = R.rum(q.s), sn = Math.sin(h), cn = Math.cos(h); q.u = (p.x - o[0]) * cn + (p.z - o[2]) * sn;
-    const ra = q.rr || q.e[0], lim = R.hw(q.s) + (R.sw(q.s) > .3 ? R.sw(q.s) : 0) - ra * .8; if (Math.abs(q.u) > lim) { const l = Math.sign(q.u), x = q.u - l * lim; p.x -= cn * x; p.z -= sn * x; q.u = l * lim; const vu = v.x * cn + v.z * sn; if (vu * l > 0) { v.x -= cn * vu * 1.4; v.z -= sn * vu * 1.4; w.multiplyScalar(.8); } }
+    q.s = R.tope(R.cerca(p.x, p.z, q.s)[0]); const o = R.pt(q.s, 0, 0, this._o || (this._o = [])), h = R.rum(q.s), sn = Math.sin(h), cn = Math.cos(h); q.u = (p.x - o[0]) * cn + (p.z - o[2]) * sn;
+    const ra = q.rr || q.e[0], ld = Math.sign(q.u) || 1, lim = R.lim(q.s, ld) + (R.sw(q.s) > .3 ? R.swl(q.s, ld) : 0) - ra * .8; if (Math.abs(q.u) > lim) { const l = Math.sign(q.u), x = q.u - l * lim; p.x -= cn * x; p.z -= sn * x; q.u = l * lim; const vu = v.x * cn + v.z * sn; if (vu * l > 0) { v.x -= cn * vu * 1.4; v.z -= sn * vu * 1.4; w.multiplyScalar(.8); } }
     for (const k of this.solidos()) { const ds = q.s - k.s, du = q.u - k.u; if (Math.abs(ds) > k.l + ra || Math.abs(du) > k.w + ra || k.o.t === 'vecina' || k.o.t === 'perro') continue; const top = k.y - (k.p || 0) * ds + k.h; if (p.y > top) continue; const pu = k.w + ra - Math.abs(du), ps = k.l + ra - Math.abs(ds); if (pu < ps) { const l = Math.sign(du) || 1; p.x += cn * l * pu; p.z += sn * l * pu; q.u += l * pu; const vu = v.x * cn + v.z * sn; if (vu * l < 0) { v.x -= cn * vu * 1.35; v.z -= sn * vu * 1.35; } } else { const l = Math.sign(ds) || -1; p.x += sn * l * ps; p.z -= cn * l * ps; q.s += l * ps; const vs = v.x * sn - v.z * cn; if (vs * l < 0) { v.x -= sn * vs * 1.35; v.z += cn * vs * 1.35; } } }
     const ve = Math.abs(q.u) > R.hw(q.s) && R.sw(q.s) > .3 ? .13 : 0, suelo = R.suelo(q.s, q.u) + ve, baja = this._baja(q); if (p.y - baja > suelo) return;
-    p.y = suelo + baja; const e = .3, gs = clamp((R.suelo(Math.min(R.L - 1, q.s + e), q.u) - R.suelo(Math.max(0, q.s - e), q.u)) / (2 * e), -.8, .8), vs = v.x * sn - v.z * cn, vn = v.y - gs * vs;
+    p.y = suelo + baja; const e = .3, gs = clamp((R.suelo(R.tope(q.s + e), q.u) - R.suelo(R.tope(q.s - e), q.u)) / (2 * e), -.8, .8), vs = v.x * sn - v.z * cn, vn = v.y - gs * vs;
     if (vn < 0) { v.y = gs * vs + (vn < -1.1 ? -vn * q.T.bote : 0); if (vn < -2.2) this.al.bote(q, -vn); }
     // un cilindro acostado rueda por la pendiente; lo demás resbala y se frena
     const y = Math.abs(1 - 2 * (q.q.x * q.q.x + q.q.z * q.q.z)), rueda = q.rr && y < .5 && q.T.e[1] > .1, vh = Math.hypot(v.x, v.z), roce = rueda ? .5 + q.t0 * .32 : 6.2; if (rueda) { const g = -9.81 * gs * .5; v.x += sn * g * dt; v.z -= cn * g * dt; } if (vh > .01) { const k = Math.max(0, 1 - roce * dt / vh); v.x *= k; v.z *= k; }
@@ -68,5 +68,5 @@ export class Sueltos {
     if (vh < .35 && Math.abs(v.y - gs * vs) < .5) { q.cal += dt; if (q.cal > .45) { q.vuela = null; q.por = null; v.set(0, 0, 0); q.gol.clear(); w.set(0, 0, 0); } } else q.cal = 0;
   }
   // arma lo que se ve: solo lo que está cerca
-  pinta(s0) { const n = {}; for (const t in this.g) n[t] = 0; for (const q of this.L) { if (q.s < s0 - 14 || q.s > s0 + 115) continue; const g = this.g[q.t]; if (n[q.t] >= g.instanceMatrix.count) continue; const z = q.z || 1; m4.compose(q.p, q.q, es.set(z, z, z)); g.setMatrixAt(n[q.t], m4); g.setColorAt(n[q.t]++, q.col); } for (const t in this.g) { const g = this.g[t]; g.count = n[t]; g.visible = n[t] > 0; g.instanceMatrix.needsUpdate = true; g.instanceColor.needsUpdate = true; } }
+  pinta(s0) { const R = this.R, n = {}; for (const t in this.g) n[t] = 0; for (const q of this.L) { if (R.av(q.s) < s0 - 14 || R.av(q.s) > s0 + 115) continue; const g = this.g[q.t]; if (n[q.t] >= g.instanceMatrix.count) continue; const z = q.z || 1; m4.compose(q.p, q.q, es.set(z, z, z)); g.setMatrixAt(n[q.t], m4); g.setColorAt(n[q.t]++, q.col); } for (const t in this.g) { const g = this.g[t]; g.count = n[t]; g.visible = n[t] > 0; g.instanceMatrix.needsUpdate = true; g.instanceColor.needsUpdate = true; } }
 }

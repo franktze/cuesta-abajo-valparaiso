@@ -39,8 +39,8 @@ export class Muneco {
   _choca(i, dt) {
     const { R, sn, cn, o } = this, p = this.p[i], r = this.r[i], v = this.v[i]; let dx = p.x - o[0], dz = p.z - o[2], s = this.s + dx * sn - dz * cn, u = dx * cn + dz * sn; const s0 = s, u0 = u;
     for (const k of this.bocas) { const x = k.s - .36 - r; if (Math.abs(u) > k.hw - r && s > x && s < k.s + .1) { if (Math.abs(u) - k.hw + r < .15) u = Math.sign(u) * (k.hw - r); else s = x; } }
-    const hw = R.hw(clamp(s, 0, R.L - 1)) - r * .5; if (Math.abs(u) > hw) { const l = Math.sign(u); u = l * Math.max(hw, Math.abs(u) - .06); }
-    let y = R.suelo(clamp(s, 0, R.L - 1), u) + r; for (const k of this.cajas) { const ds = s - k.s, du = u - k.u, ps = k.l + r - Math.abs(ds), pu = k.w + r - Math.abs(du), t = k.y - (k.p || 0) * ds + k.h + r, pt = t - p.y; if (ps <= 0 || pu <= 0 || pt <= 0 || p.y < k.y - .5) continue; if (pt < ps && pt < pu && pt < .5) y = Math.max(y, t); else if (ps < pu) s += Math.sign(ds || -1) * ps; else u += Math.sign(du || 1) * pu; }
+    const hw = R.lim(R.tope(s), Math.sign(u) || 1) - r * .5; if (Math.abs(u) > hw) { const l = Math.sign(u); u = l * Math.max(hw, Math.abs(u) - .06); }
+    let y = R.suelo(R.tope(s), u) + r; for (const k of this.cajas) { const ds = s - k.s, du = u - k.u, ps = k.l + r - Math.abs(ds), pu = k.w + r - Math.abs(du), t = k.y - (k.p || 0) * ds + k.h + r, pt = t - p.y; if (ps <= 0 || pu <= 0 || pt <= 0 || p.y < k.y - .5) continue; if (pt < ps && pt < pu && pt < .5) y = Math.max(y, t); else if (ps < pu) s += Math.sign(ds || -1) * ps; else u += Math.sign(du || 1) * pu; }
     if (s !== s0 || u !== u0) { const es = s - s0, eu = u - u0; p.x += es * sn + eu * cn; p.z += -es * cn + eu * sn; }
     if (p.y < y) { p.y = y; this.toca[i] = 1; }
   }
