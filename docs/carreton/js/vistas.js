@@ -14,8 +14,12 @@ export function vistas(R) {
     return m < CAE.at(-1) ? null : { s, x: p[0], y: p[1], z: p[2], sx, sz, t, m };
   };
   const cand = []; for (let s = 14; s < R.meta - 70; s += 5) { const g = [0, 9, 18, 27].map(k => ojo(s + k)).filter(Boolean); if (g.length > 1) cand.push({ s, g, v: g.reduce((a, c) => a + Math.min(c.m, .12), 0) + (R.sec(s + 9).lado ? .12 : 0) }); }
+  // los saltos en rampa van primero: si desde el aire se alcanza a ver la bahía, ahí va la toma de cine (cine.js)
+  const el = [], miradores = []; for (const k of R.rampas) { const p = R.pt(k.b, 0, 4.6, []), a = clamp(R.rum(k.b) * .5, -.5, .5), sx = Math.sin(a), sz = -Math.cos(a), t = .5, D = costa(p[0], p[2], sx, sz); if (D > 1500) continue;
+    let m = Math.min(.15, (p[1] - 7) / D); for (let x = k.b + 26; x < R.L; x += 4) { const i = Math.round(x * 2), dx = R.X[i] - p[0], dz = R.Z[i] - p[2], d = dx * sx + dz * sz, l = Math.abs(dx * sz - dz * sx); if (d > 6 && l < d * .3 + 4) m = Math.min(m, (p[1] - R.base(x) - 1.5) / d); }
+    if (m < .05) continue; miradores.push({ b: k.b, a, lado: Math.sign(a) || 1 }); el.push({ s: k.b - 5 }); L.push({ s: k.b, x: p[0], y: p[1], z: p[2], sx, sz, t, m }); }
   // una vista cada tanto, sin que el mar esté presente todo el rato
-  cand.sort((a, b) => b.v - a.v); const el = []; for (const c of cand) if (!el.some(e => Math.abs(e.s - c.s) < 120)) { el.push(c); L.push(...c.g); }
+  cand.sort((a, b) => b.v - a.v); for (const c of cand) if (!el.some(e => Math.abs(e.s - c.s) < 120)) { el.push(c); L.push(...c.g); }
   const techo = (x, z) => { let y = 1e4; for (const c of L) { const dx = x - c.x, dz = z - c.z, d = dx * c.sx + dz * c.sz; if (d < 3) continue; const l = Math.abs(dx * c.sz - dz * c.sx) / d, k = c.y - c.m * d + Math.max(0, l - c.t) * d * 2.5; if (k < y) y = k; } return y; };
-  return { techo, puntos: el.map(e => e.s).sort((a, b) => a - b), zS };
+  return { techo, miradores, puntos: el.map(e => e.s).sort((a, b) => a - b), zS };
 }

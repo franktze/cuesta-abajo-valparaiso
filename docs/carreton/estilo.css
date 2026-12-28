@@ -154,3 +154,6 @@ body[data-p=vehiculo] #velo{opacity:1;background:linear-gradient(95deg,rgba(18,1
 #bveh{width:100%;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;padding:clamp(6px,1.800vh,18px) 20px}#bveh svg{height:clamp(38px,9.500vh,76px)}#bveh b{font:400 clamp(24px,4.400vh,38px)/1.1 Anton,Impact,sans-serif}#bveh small{margin-left:auto;font-weight:700;border-bottom:2px solid var(--mosta)}
 @media (max-width:760px) and (min-height:521px){.bajo{flex-direction:column;align-items:stretch}#grada{grid-template-columns:repeat(4,1fr)}}
 @media (max-height:520px){.opc{grid-template-columns:repeat(4,1fr);gap:8px 18px}.opc>:first-child{grid-column:span 2}.opc .ops{gap:6px}.opc .des{font-size:15.500px}.opc h3{font-size:15.500px}}
+/* toma de cine: franjas negras y todo lo demás se aparta; los mandos quedan apenas marcados */
+#franjas i{position:fixed;left:0;right:0;height:9vh;background:#0a0807;transition:transform .45s cubic-bezier(.3,0,.2,1);pointer-events:none}#franjas i:first-child{top:0;transform:translateY(-101%)}#franjas i:last-child{bottom:0;transform:translateY(101%)}body.vuelo[data-p=hud] #franjas i{transform:none}
+#arriba,#esq,#grito{transition:opacity .35s}.vuelo #arriba,.vuelo #abajo,.vuelo #mapa,.vuelo #lugar,.vuelo #esq,.vuelo #nivel,.vuelo #grito,.vuelo #aviso{opacity:0!important}.vuelo #tacto{opacity:.35}

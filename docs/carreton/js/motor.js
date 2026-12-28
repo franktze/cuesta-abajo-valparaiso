@@ -21,9 +21,11 @@ export class Motor {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.autoClear = false;
     this.cam = new THREE.PerspectiveCamera(80, 1, .06, 16000); this.fs = { t: null }; this.escala = 1; this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.esc2 = new THREE.Scene(); this.esc2.add(this.quad);
-    this.pvAnt = new THREE.Matrix4(); this.fx = { golpe: 0, vel: 0, adre: 0, mojado: 0 }; this.cielos = {}; this.part = new THREE.Scene();
+    this.aire = 1; this.pvAnt = new THREE.Matrix4(); this.fx = { golpe: 0, vel: 0, adre: 0, mojado: 0 }; this.cielos = {}; this.part = new THREE.Scene();
   }
   calidad(id) { this.q = CALIDADES[id]; this.qid = id; }
+  // en la toma de cine (k de 0 a 1) el aire se limpia y las sombras llegan más lejos
+  abre(k) { this.aire = 1 - .62 * k; const f = this.q.lejos * (k > .35 && !this.q.alt && !this.ahorro ? 2.4 : 1); if (this.csm.maxFar !== f) { this.csm.maxFar = f; this.csm.updateFrustums(); } }
   // la gráfica en plena carrera: cada nivel pone un techo a la resolución y apaga efectos, sin volver a cargar nada
   nivel(n) { const N = NIVEL[n] || NIVEL[0], antes = this.niv || NIVEL[0]; this.niv = N; this.techo = this.tT = this.quieto = this.sinM = this.msA = this.tE = 0; this.ms = 0; this.ahorro = N.ahorro; this.escala = n ? N.top : antes === N ? this.escala : this.movil ? .72 : 1; if (this.W0) this._rts(); }
   _efectos() { const q = this.q, n = this.niv || NIVEL[0]; return n.liv ? { ...q, ao: 0, vol: 0, mb: 0, ref: 0 } : q; }
@@ -55,7 +57,7 @@ export class Motor {
   // de lejos el oleaje refleja el cielo alto: por eso el mar se ve más oscuro y azul que el horizonte
   float vet=n(p.xz*vec2(.006,.022)+uT*.01)*.6+n(p.xz*vec2(.02,.07)-uT*.02)*.4; vec3 hondo=mix(vec3(.018,.062,.075),vec3(.01,.07,.135)*(.5+min(dot(alto,vec3(.33))*1.1,.6)),le); vec3 col=mix(hondo,mix(cielo(normalize(R)),min(cielo(normalize(R)),vec3(.9)),le),clamp(F,0.,mix(.85,.2+.16*vet,le)));
   col+=cs*pow(max(dot(reflect(V,N),sol),0.),240.)*1.2*(1.-le); { vec2 q=normalize(V.xz),t=normalize(sol.xz); float ca=max(dot(q,t),0.); col+=cs*le*pow(ca,160.)*smoothstep(.45,.8,n(p.xz*vec2(.09,.3)+uT*vec2(.3,.5)))*.07*(1.-sol.y); }
- float cz=zS-(p.x-xm)*(p.x-xm)/1100.; float es=smoothstep(26.,0.,abs(p.z-cz+6.+sin(uT*.5+p.x*.05)*4.))*smoothstep(.45,.75,n(p.xz*.5+uT*.25)); col=mix(col,vec3(.75,.78,.78),es*.6); gl_FragColor=vec4(col,1.); }` });
+ float cz=zS-(p.x-xm)*(p.x-xm)/1100.; float es=smoothstep(26.,0.,abs(p.z-cz+6.+sin(uT*.5+p.x*.05)*4.))*smoothstep(.45,.75,n(p.xz*.5+uT*.25))*smoothstep(440.,380.,abs(p.x-xm)); col=mix(col,vec3(.75,.78,.78),es*.6); gl_FragColor=vec4(col,1.); }` });
     this.agua = new THREE.Mesh(new THREE.PlaneGeometry(40000, 20000).rotateX(-Math.PI / 2), this.mAgua); this.agua.frustumCulled = false; this.s.add(this.agua);
   }
   ponerAgua(zS, x) { this.zMar = zS; this.agua.position.set(x, 0, zS - 9900); this.mAgua.uniforms.zS.value = zS; this.mAgua.uniforms.xm.value = x; }
@@ -115,8 +117,8 @@ float som(vec3 p){ vec4 c; ${[...Array(nc)].map((_, i) => `c=mS[${i}]*vec4(p,1.)
   dibujar(dt) {
     const { r, rt, mt, cam, h, W, H } = this, q = this._efectos(); r.info.reset(); U.uT.value += dt; this.cuadro = (this.cuadro || 0) + 1; cam.updateMatrixWorld(); this.csm.update(); this._sombras(); r.setRenderTarget(rt.s); r.clear(); r.render(this.s, cam); const Z = rt.s.depthTexture;
     if (q.ao) { const u = mt.ao.uniforms; u.tZ.value = Z; u.px.value.set(1 / W, 1 / H); this._pasa(mt.ao, rt.ao); }
-    if (q.vol) { const u = mt.vol.uniforms; u.tZ.value = Z; u.sol.value.copy(this.sol); u.nie.value = h.nie * 1.3; u.hn.value = h.hn; u.y0.value = this.yS || 0; u.fr.value = 0; this.csm.lights.forEach((l, i) => { u['s' + i].value = l.shadow.map ? l.shadow.map.texture : null; u.mS.value[i].copy(l.shadow.matrix); }); this._pasa(mt.vol, rt.v); }
-    { const u = mt.comp.uniforms; u.tC.value = rt.s.texture; u.tZ.value = Z; u.tA.value = rt.ao.texture; u.tV.value = rt.v.texture; u.px2.value.set(2 / W, 2 / H); u.cAO.value = q.ao; u.zMar.value = this.zMar || 0; u.vCie.value = h.vCie ?? 1; u.moj.value = U.uMojado.value; u.eRef.value = q.ref && !this.sinRef ? 1 : 0; u.cV.value = q.vol ? h.vol : 0; u.sol.value.copy(this.sol); u.cn.value.set(...h.cn); u.cs.value.set(...h.cs); u.cSol.value.set(...h.sol).multiplyScalar(h.fs); u.nie.value = h.nie; u.hn.value = h.hn; u.y0.value = this.yS || 0; this._pasa(mt.comp, rt.c); }
+    if (q.vol) { const u = mt.vol.uniforms; u.tZ.value = Z; u.sol.value.copy(this.sol); u.nie.value = h.nie * 1.3 * this.aire; u.hn.value = h.hn; u.y0.value = this.yS || 0; u.fr.value = 0; this.csm.lights.forEach((l, i) => { u['s' + i].value = l.shadow.map ? l.shadow.map.texture : null; u.mS.value[i].copy(l.shadow.matrix); }); this._pasa(mt.vol, rt.v); }
+    { const u = mt.comp.uniforms; u.tC.value = rt.s.texture; u.tZ.value = Z; u.tA.value = rt.ao.texture; u.tV.value = rt.v.texture; u.px2.value.set(2 / W, 2 / H); u.cAO.value = q.ao; u.zMar.value = this.zMar || 0; u.vCie.value = h.vCie ?? 1; u.moj.value = U.uMojado.value; u.eRef.value = q.ref && !this.sinRef ? 1 : 0; u.cV.value = q.vol ? h.vol : 0; u.sol.value.copy(this.sol); u.cn.value.set(...h.cn); u.cs.value.set(...h.cs); u.cSol.value.set(...h.sol).multiplyScalar(h.fs); u.nie.value = h.nie * this.aire; u.hn.value = h.hn; u.y0.value = this.yS || 0; this._pasa(mt.comp, rt.c); }
     if (this.particulas) { this.particulas.zona(Z, W, H, cam); r.setRenderTarget(rt.c); r.render(this.part, cam); }
     let f = rt.c; if (q.mb && !this.sinMB) { const u = mt.mb.uniforms; u.tC.value = f.texture; u.tZ.value = Z; u.f.value = clamp(.011 / Math.max(dt, .004), .2, .9); if (this.cuadro > 2) { this._pasa(mt.mb, rt.m); f = rt.m; } } this.pvAnt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     { const u = mt.baja.uniforms; let s = f; rt.b.forEach((b, i) => { u.tC.value = s.texture; u.px.value.set(1 / s.width, 1 / s.height); u.um.value = i ? 0 : 1.1 / h.exp; this._pasa(mt.baja, b); s = b; }); const w = mt.sube.uniforms; for (let i = rt.b.length - 1; i > 0; i--) { w.tC.value = rt.b[i].texture; w.px.value.set(1 / rt.b[i].width, 1 / rt.b[i].height); w.k.value = 1; this._pasa(mt.sube, rt.b[i - 1], 0); } }
