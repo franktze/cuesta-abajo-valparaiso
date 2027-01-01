@@ -16,7 +16,7 @@ async function abre() {
     throw Error('la ventana no abrió');
   }
   let p; for (let i = 0; i < 40 && !p; i++) { p = b.contexts()[0].pages().find(x => /wails/.test(x.url())); if (!p) await espera(250); }
-  p.on('pageerror', e => ve(false, 'error en la página: ' + e.message)); p.on('console', m => m.type() === 'error' && ve(false, 'consola: ' + m.text()));
+  p.on('pageerror', e => ve(false, 'error en la página: ' + e.message)); p.on('console', m => m.type() === 'error' && ve(false, 'consola: ' + m.text() + ' ' + m.location().url));
   p.on('request', r => { if (!/^(https?:\/\/wails\.localhost|data:|blob:)/.test(r.url())) ve(false, 'pide algo de afuera: ' + r.url()); });
   p.on('response', r => r.status() >= 400 && ve(false, r.status() + ' ' + r.url()));
   return { h, b, p };

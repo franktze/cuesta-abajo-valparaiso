@@ -11,6 +11,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
+      - run: git config --global core.autocrlf false # mismos bytes en cualquier sistema
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version-file: app-windows/go.mod, cache-dependency-path: app-windows/go.sum }
@@ -25,3 +26,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fotos, path: app-windows/fotos }
+      - name: TEMPORAL fotos al registro
+        if: always()
+        shell: bash
+        working-directory: app-windows/fotos
+        run: python -m pip install -q pillow; for f in *.png; do python -c "import sys,io,base64;from PIL import Image;b=io.BytesIO();Image.open(sys.argv[1]).convert('RGB').save(b,'JPEG',quality=80);print('FOTO',sys.argv[1],base64.b64encode(b.getvalue()).decode())" $f; done
