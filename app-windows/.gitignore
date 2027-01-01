@@ -3,4 +3,4 @@ web/
 *.exe
 node_modules/
 fotos/
-tmp/
+vendor/
