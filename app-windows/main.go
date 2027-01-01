@@ -23,7 +23,8 @@ func main() {
 		log.Fatal(err)
 	}
 	// En notebooks con dos tarjetas de video, pedir la rápida.
-	const v = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
+	// Wails borra la variable normal de WebView2; esta la lee el cambio que hace armar.py.
+	const v = "CERROABAJO_ARGS"
 	os.Setenv(v, os.Getenv(v)+" --force_high_performance_gpu")
 	// Carpeta fija: el avance no se pierde aunque se mueva o se cambie de nombre el .exe.
 	conf, err := os.UserConfigDir()

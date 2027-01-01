@@ -6,10 +6,15 @@ const espera = ms => new Promise(r => setTimeout(r, ms)), fallas = [], t0 = Date
 const di = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a), ve = (ok, t) => { di(ok ? 'bien ' : 'FALLA', t); if (!ok) fallas.push(t); };
 const ojo = (p, n) => p.screenshot({ path: path.join(fotos, n + '.png'), timeout: 60000 }).catch(e => di('sin foto', n, e.message.split('\n')[0]));
 async function abre() {
-  const h = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222 --enable-unsafe-swiftshader --ignore-gpu-blocklist' } });
+  const h = spawn(exe, [], { env: { ...process.env, CERROABAJO_ARGS: '--remote-debugging-port=9222 --enable-unsafe-swiftshader --ignore-gpu-blocklist' } });
   h.fin = new Promise(r => h.on('exit', c => r(c)));
-  let b; for (let i = 0; i < 60 && !b; i++) { await espera(500); b = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null); }
-  if (!b) throw Error('la ventana no abrió');
+  let b; for (let i = 0; i < 50 && !b; i++) { await espera(500); b = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null); }
+  if (!b) { // qué se ve y qué quedó corriendo
+    const ps = c => { try { return execFileSync('powershell', ['-NoProfile', '-Command', c], { encoding: 'utf8', timeout: 30000 }); } catch (e) { return e.message; } };
+    di('código de salida:', h.exitCode); console.log(ps("Get-CimInstance Win32_Process | ? { $_.Name -match 'webview2|CerroAbajo' } | % { $_.CommandLine.Substring(0, [Math]::Min(600, $_.CommandLine.Length)) }"));
+    ps(`Add-Type -A System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${path.resolve(fotos, 'escritorio.png')}')`);
+    throw Error('la ventana no abrió');
+  }
   let p; for (let i = 0; i < 40 && !p; i++) { p = b.contexts()[0].pages().find(x => /wails/.test(x.url())); if (!p) await espera(250); }
   p.on('pageerror', e => ve(false, 'error en la página: ' + e.message)); p.on('console', m => m.type() === 'error' && ve(false, 'consola: ' + m.text()));
   p.on('request', r => { if (!/^(https?:\/\/wails\.localhost|data:|blob:)/.test(r.url())) ve(false, 'pide algo de afuera: ' + r.url()); });
