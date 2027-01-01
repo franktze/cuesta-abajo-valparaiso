@@ -1,0 +1,27 @@
+name: App de Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/app-windows]
+    paths: ['app-windows/**', 'docs/carreton/**', '.github/workflows/app-windows.yml']
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: app-windows/go.mod, cache-dependency-path: app-windows/go.sum }
+      - run: python app-windows/armar.py
+      - uses: actions/upload-artifact@v4
+        with: { name: CerroAbajo, path: app-windows/CerroAbajo.exe }
+      - name: Probar el juego
+        working-directory: app-windows
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.56
+          node prueba.cjs "$pwd\CerroAbajo.exe" "$pwd\fotos"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: app-windows/fotos }
