@@ -40,7 +40,11 @@ async function sale(a) { await a.p.evaluate(() => { document.getElementById('bsa
   await sale(a);
   a = await abre(); ({ p } = a); ve(await alMenu(p), 'abre por segunda vez');
   const claves = s => Object.keys(JSON.parse(s)).sort().join(); const des = await p.evaluate(() => JSON.stringify(localStorage));
-  ve(claves(antes) === claves(des) && des.length > 10, 'conserva el avance: ' + claves(des)); await sale(a);
+  ve(claves(antes) === claves(des) && des.length > 10, 'conserva el avance: ' + claves(des));
+  // una bajada entera hasta la meta, paso a paso: en este equipo sin tarjeta de video, a tiempo real no se alcanza
+  await p.goto('http://wails.localhost/?prueba'); await p.waitForFunction('window.CerroAbajo&&CerroAbajo.J.listo', null, { timeout: 90000 });
+  const c = await p.evaluate(async () => { const A = CerroAbajo, J = A.J; J.manual = 1; J.manoTest = .9; await J.correr({ seed: 7, dif: 'suave', hora: 'tarde', veh: 'carreton', modo: 'carrera' }); J.auto = 1; let k = 0, v = 0; const t = Date.now(); while (J.estado !== 'llegada' && k < 15500 && Date.now() - t < 150000) { A.paso(1 / 60); k++; v = Math.max(v, J.jug.v || 0); } return { estado: J.estado, segundos: Math.round(k / 60), punta: Math.round(v * 3.6) }; });
+  ve(c.estado === 'llegada', 'corre una bajada completa: ' + JSON.stringify(c)); await sale(a);
 })().catch(e => { ve(false, e.message); }).finally(() => {
   try { execFileSync('taskkill', ['/f', '/im', path.basename(exe)], { stdio: 'ignore' }); } catch (e) { }
   console.log(fallas.length ? 'CON FALLAS:\n' + fallas.join('\n') : 'todo bien'); process.exit(fallas.length ? 1 : 0);
