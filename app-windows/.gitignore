@@ -1,0 +1,6 @@
+web/
+*.syso
+*.exe
+node_modules/
+fotos/
+vendor/

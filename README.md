@@ -4,6 +4,7 @@ Descenso urbano en 3D y en primera persona por los cerros de Valparaíso, en bic
 
 ## Otras versiones en este repositorio
 - **Cerro Abajo en Carretón** (la más nueva y realista: carretón, bici, rollers y patineta): https://franktze.github.io/cuesta-abajo-valparaiso/carreton/ · carpeta `docs/carreton/`. En el celular se juega en horizontal, inclinando el teléfono para doblar. La base para hacer la app está en `app-carreton/`.
+- **Aplicación para Windows** del carretón (un solo .exe, sin internet): carpeta `app-windows/`.
 - Versión Godot: https://franktze.github.io/cuesta-abajo-valparaiso/godot/ · carpeta `docs/godot/`.
 
 ## Cómo jugar
